@@ -9,6 +9,7 @@ import { exportAll, importAll } from '../db';
 import { clearErrors, isStandalone, persistStorage, readErrors } from '../device';
 import { IClose, ISearch, IShare } from '../ui/Icons';
 import Backup from './Backup';
+import Lembretes from './Lembretes';
 
 export function SheetFrame({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   const st = useStore();
@@ -180,6 +181,11 @@ export function CfgSheet() {
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="lbl">Lembretes</div>
+        <Lembretes />
+      </section>
+
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="lbl">Plano</div>
         <label className="row" style={{ borderTop: 0 }}>
           <span>Início do plano (semana 1)</span>
@@ -252,7 +258,7 @@ export function CfgSheet() {
   );
 }
 
-function Switch({ on }: { on: boolean }) {
+export function Switch({ on }: { on: boolean }) {
   return (
     <span style={{ width: 50, height: 30, borderRadius: 15, background: on ? 'var(--blue)' : '#C9CCC4', display: 'flex', alignItems: 'center', padding: 3, justifyContent: on ? 'flex-end' : 'flex-start', flex: 'none' }}>
       <span style={{ width: 24, height: 24, borderRadius: 12, background: '#fff' }} />

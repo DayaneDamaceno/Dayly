@@ -53,4 +53,18 @@ O endereço não deve mudar depois que você começar a usar: os dados ficam pre
 2. ✅ Cardio guiado: timer por blocos com bipe, calibração da velocidade pela fala, abdominal 20/10, livre (esteira/bike), marca o treino do dia.
 3. ✅ Comida com a TACO completa (591 alimentos, offline), medidas caseiras, cadastro pelo rótulo, favoritos, "repetir ontem", lanches que cabem no dia, meta de proteína e água.
 4. ✅ Progresso: mapa de constância real, resumo da semana passada com uma dica, gráfico de peso com tendência e dias de retenção, medidas com fita, bioimpedância (recalcula a meta de calorias) e ciclo que aprende (previsão, calendário, sintomas).
-5. ✅ Backup automático no Supabase (adiantado) · lembretes (push) ainda por fazer.
+5. ✅ Backup automático no Supabase · ✅ lembretes por notificação (Web Push pelo Worker da Cloudflare, ver abaixo).
+
+## Lembretes (notificações)
+
+O app calcula os lembretes dos próximos 7 dias e manda a lista para `/api/push/sync`. O Worker (`worker/index.ts`)
+confere o login no Supabase e guarda a lista num Durable Object por conta, que acorda no horário de cada lembrete e
+envia o Web Push (`worker/push.ts`, criptografia RFC 8291 + VAPID). Nenhum dado de treino ou comida vai para o servidor.
+
+Configurar uma vez:
+1. `npm run vapid` gera `.vapid.json` (fora do git).
+2. Cloudflare → Workers & Pages → dayly → Settings → Variables and Secrets → Add → tipo **Secret**,
+   nome `VAPID_JWK`, valor = conteúdo inteiro de `.vapid.json`. Salvar e publicar de novo.
+3. No iPhone, com o app instalado na Tela de Início e o backup ligado: Ajustes → Lembretes → Ativar.
+
+Testar o Worker local: copie o segredo para `.dev.vars` (`VAPID_JWK='…'`) e rode `npx wrangler dev`.

@@ -6,6 +6,7 @@ import Treino from './screens/Treino';
 import Cardio, { useCardioTicker } from './screens/Cardio';
 import Comida, { FoodSheet, MyFoodSheet, WaterSheet } from './screens/Comida';
 import Progresso, { CycleSheet } from './screens/Progresso';
+import { useReminderSync } from './screens/Lembretes';
 import { CfgSheet, DaySheet, LibSheet } from './screens/Sheets';
 import { chime, ensureAudio } from './device';
 import { ICardio, IComida, IHome, IProg, ITreino } from './ui/Icons';
@@ -19,6 +20,23 @@ export default function App() {
   const mainRef = useRef<HTMLDivElement>(null);
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
   const cardioLive = useCardioTicker();
+  useReminderSync();
+
+  // toque na notificação: abre a parte certa do app
+  useEffect(() => {
+    const open = (a: string | null) => {
+      if (!a) return;
+      if (a === 'agua') { st.setTab('hoje'); st.setSheet('water'); }
+      else if (a === 'ciclo') st.setSheet('cycle');
+      else if (a === 'treino' || a === 'prog' || a === 'hoje') { st.setTab(a); st.setSheet(null); }
+    };
+    const q = new URLSearchParams(location.search).get('abrir');
+    if (q) { open(q); history.replaceState(null, '', '/'); }
+    const onMsg = (e: MessageEvent) => open((e.data as { abrir?: string })?.abrir || null);
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // descanso: conta pelo relógio e bipa no fim
   const [now, setNow] = useState(Date.now());

@@ -5,3 +5,6 @@ smoke-shots
 *.log
 .env*
 *.tsbuildinfo
+.vapid.json
+.dev.vars
+.wrangler/

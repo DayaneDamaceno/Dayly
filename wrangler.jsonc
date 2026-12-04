@@ -1,0 +1,23 @@
+// Cloudflare Worker do Dayly: serve o app (dist/) e os lembretes (/api/*).
+// O segredo VAPID_JWK é configurado no painel da Cloudflare, nunca aqui.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dayly",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "PUSH", "class_name": "PushBox" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushBox"] }],
+  "vars": {
+    "SUPABASE_URL": "https://jdmvtvncycdhzxlsnjcg.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_t0N6QTRO1UoS1JHmNaAgQg_YF-gNTBe",
+    "PUSH_SUBJECT": "https://dayly.dayane-damaceno.workers.dev"
+  }
+}
