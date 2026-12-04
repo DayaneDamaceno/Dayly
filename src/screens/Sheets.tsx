@@ -8,6 +8,7 @@ import { weekIndex } from '../domain/schedule';
 import { exportAll, importAll } from '../db';
 import { clearErrors, isStandalone, persistStorage, readErrors } from '../device';
 import { IClose, ISearch, IShare } from '../ui/Icons';
+import Backup from './Backup';
 
 export function SheetFrame({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   const st = useStore();
@@ -174,6 +175,11 @@ export function CfgSheet() {
   return (
     <SheetFrame title="Ajustes" sub="Plano, academia e seus dados">
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="lbl">Backup na nuvem</div>
+        <Backup />
+      </section>
+
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="lbl">Plano</div>
         <label className="row" style={{ borderTop: 0 }}>
           <span>Início do plano (semana 1)</span>
@@ -206,7 +212,7 @@ export function CfgSheet() {
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="lbl">Seus dados</div>
-        <div className="tiny muted">Tudo fica salvo neste iPhone e funciona sem internet. O backup automático na nuvem chega numa próxima fase; até lá, exporte de vez em quando.</div>
+        <div className="tiny muted">Tudo fica salvo neste iPhone e funciona sem internet. O arquivo de backup é uma cópia extra, se quiser guardar por fora.</div>
         <div className="grid2">
           <button className="ghost" onClick={doExport}><IShare size={18} />Exportar backup</button>
           <button className="ghost" onClick={() => fileRef.current?.click()}>Restaurar backup</button>

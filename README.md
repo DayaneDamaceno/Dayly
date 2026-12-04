@@ -36,10 +36,20 @@ App pessoal de treino, comida, água e progresso. React + TypeScript + Vite, ins
 No iPhone: abrir o endereço no **Safari**, tocar em Compartilhar e depois em Adicionar à Tela de Início.
 O endereço não deve mudar depois que você começar a usar: os dados ficam presos a ele (até o backup na nuvem existir).
 
+## Backup (Supabase)
+
+- O app grava tudo no celular primeiro. Com login, cada alteração vai para a tabela `records` do Supabase em poucos segundos, e o que for mais novo na nuvem desce para o celular (`src/sync/`).
+- Login por **código de 6 dígitos** no e-mail. Link mágico não serve: no iPhone, o app instalado não recebe o clique do e-mail.
+- Configuração do projeto (uma vez):
+  1. SQL Editor → colar `supabase/schema.sql` → Run.
+  2. Authentication → Emails → Templates: em **Magic Link** e **Confirm signup**, incluir `{{ .Token }}` no texto.
+  3. Depois do primeiro login: Authentication → Sign In / Providers → desligar **Allow new users to sign up**.
+- A chave publishable fica no código (`src/sync/supabase.ts`); a secret key **nunca** entra no app.
+
 ## Fases
 
 1. ✅ Base instalável e offline, Hoje, Treino com o plano real, progressão de carga, descanso com bipe, replanejamento, aparelhos, exportar/restaurar backup.
 2. Cardio guiado (timer por blocos, calibração por fala, abdominal 20/10).
 3. Comida (TACO), favoritos, proteína e água.
 4. Progresso: peso, medidas, bioimpedância, constância e ciclo.
-5. Supabase: login, backup automático e lembretes (push).
+5. ✅ Backup automático no Supabase (adiantado) · lembretes (push) ainda por fazer.

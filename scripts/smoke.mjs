@@ -31,8 +31,8 @@ try {
   await page.goto(url, { waitUntil: 'networkidle0' });
   await shot('01-hoje');
   console.log('hoje tem pendência:', (await text()).includes('ficou pendente'));
-  await clickText('Entendi');
-  await clickText('Pular esta semana');
+  if ((await text()).includes('Entendi')) await clickText('Entendi');
+  if ((await text()).includes('Pular esta semana')) await clickText('Pular esta semana');
   await shot('02-hoje-pulado');
   await clickText('Começar treino');
   await shot('03-aquecimento');
@@ -50,7 +50,7 @@ try {
   await shot('06-feel');
   await clickText('Trocar', 'button.ghost');
   await shot('07-troca');
-  await clickText('Supino com halteres', '.sheet button');
+  await page.evaluate(() => document.querySelector('.sheet .body > div:last-child > button').click()); await sleep(250);
   await clickText('Usar este');
   console.log('trocado:', (await text()).includes('Você trocou'));
   await clickText('Desfazer');
@@ -64,6 +64,8 @@ try {
   await clickText('Hoje', 'nav button');
   await page.click('button[aria-label="Ajustes"]');
   await shot('09-ajustes');
+  await page.evaluate(() => document.querySelector('.sheet .body').scrollTo(0, 99999));
+  await shot('09b-backup');
   await clickText('Hack', '.sheet button');
   await page.click('button[aria-label="Fechar"]');
   await clickText('Hoje não rola');

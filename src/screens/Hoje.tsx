@@ -5,7 +5,8 @@ import { REPS, SNAME, SSHORT, etapa, isStrength } from '../domain/plan';
 import { doToday, fitDay, fitLater, skip } from '../domain/schedule';
 import { hasProgress } from '../domain/workout';
 import { isStandalone } from '../device';
-import { ICal, IGear, IPlay } from '../ui/Icons';
+import { useSync } from '../sync';
+import { ICal, IClose, IGear, IPlay } from '../ui/Icons';
 
 export default function Hoje() {
   const st = useStore();
@@ -18,6 +19,9 @@ export default function Hoje() {
   const weighedToday = st.weights.some(x => x.date === st.today);
   const showWeigh = pending === null && dayIdx === settings.weighDay && !weighedToday;
   const showInstall = !isStandalone() && !hideInstall;
+  const sync = useSync();
+  const [hideBackup, setHideBackup] = useState(() => localStorage.getItem('hide-backup') === '1');
+  const showBackup = !showInstall && pending === null && !showWeigh && !sync.session && !hideBackup;
 
   const trainDays = ws.days.map((d, i) => (d.length ? i : -1)).filter(i => i >= 0);
   const goal = trainDays.length - ws.resolved.length;
@@ -74,6 +78,17 @@ export default function Hoje() {
           <div style={{ fontWeight: 700 }}>Instale o app no iPhone</div>
           <div className="small">No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. Assim ele abre em tela cheia, funciona sem internet e seus dados ficam guardados.</div>
           <button className="ghost white" onClick={() => { localStorage.setItem('hide-install', '1'); setHideInstall(true); }}>Entendi</button>
+        </div>
+      )}
+
+      {showBackup && (
+        <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 14px' }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>Ligue o backup na nuvem</div>
+            <div className="tiny muted">Para não perder nada se trocar de celular.</div>
+          </div>
+          <button className="chip on" style={{ height: 40, fontSize: 13 }} onClick={() => st.setSheet('cfg')}>Ligar</button>
+          <button className="x" aria-label="Agora não" onClick={() => { localStorage.setItem('hide-backup', '1'); setHideBackup(true); }}><IClose size={16} /></button>
         </div>
       )}
 

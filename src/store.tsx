@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, readSettings, setSetting, type Settings, type WeekRec } from './db';
+import { db, del, readSettings, setSetting, type Settings, type WeekRec } from './db';
 import { addDays, dow, mondayOf, todayIso } from './domain/dates';
 import { REPS, type SessionKey } from './domain/plan';
 import { defaultWeek, findPending, planFinished, weekIndex, type WeekState } from './domain/schedule';
@@ -80,11 +80,11 @@ function useStoreValue() {
     const prevWeek = weekRec ? { ...weekRec } : null;
     const prevWorkout = stored ? { ...stored } : null;
     await saveWeek(next);
-    if (stored && !hasProgress(stored)) await db.workouts.delete(today);
+    if (stored && !hasProgress(stored)) await del('workouts', today);
     setCur(0);
     say(msg, async () => {
-      if (prevWeek) await db.weeks.put(prevWeek); else await db.weeks.delete(monday);
-      if (prevWorkout) await db.workouts.put(prevWorkout);
+      if (prevWeek) await db.weeks.put({ ...prevWeek, updatedAt: Date.now() }); else await del('weeks', monday);
+      if (prevWorkout) await db.workouts.put({ ...prevWorkout, updatedAt: Date.now() });
     });
   }, [weekRec, stored, saveWeek, today, monday, say]);
 
@@ -95,13 +95,13 @@ function useStoreValue() {
     await saveWorkout({ date: today, week: w, sessions, mode: m, entries: buildEntries(sessions, m, w), finished: false, updatedAt: 0 });
     setCur(0); setRestEnd(null);
     say(mode === 'leve' ? 'Treino de hoje: leve' : mode === 'livre' ? 'Treino livre: escolha o exercício' : mode === 'cardio' ? 'Hoje: só o cardio' : 'Voltou ao planejado', async () => {
-      if (prev) await db.workouts.put(prev); else await db.workouts.delete(today);
+      if (prev) await db.workouts.put({ ...prev, updatedAt: Date.now() }); else await del('workouts', today);
     });
   }, [stored, todaySessions, saveWorkout, today, w, say]);
 
   const saveWeight = useCallback(async (kg: number) => {
     await db.weights.put({ date: today, kg, updatedAt: Date.now() });
-    say('Peso salvo: ' + String(kg).replace('.', ',') + ' kg', () => db.weights.delete(today));
+    say('Peso salvo: ' + String(kg).replace('.', ',') + ' kg', () => del('weights', today));
   }, [today, say]);
 
   return {
