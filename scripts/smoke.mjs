@@ -145,6 +145,10 @@ try {
   await shot('20b-busca-batata');
   console.log('busca batata:', (await text()).includes('Batata frita caseira na air fryer'));
   await page.evaluate(() => { const i = document.querySelector('#busca'); i.value = ''; });
+  await page.click('#busca', { clickCount: 3 }); await page.keyboard.press('Backspace'); await page.type('#busca', 'Café'); await sleep(200);
+  await shot('20c-busca-cafe');
+  console.log('busca café:', ((await text()).match(/1 xícara \(100 ml\) = \d+ kcal/) || ['(sem)'])[0], '| com açúcar:', (await text()).includes('Café com açúcar'));
+  await page.evaluate(() => { const i = document.querySelector('#busca'); i.value = ''; });
   await page.click('#busca', { clickCount: 3 }); await page.keyboard.press('Backspace'); await sleep(150);
   await clickText('Finalizar almoço');
   await sleep(300);

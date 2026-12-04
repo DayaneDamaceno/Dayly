@@ -104,7 +104,7 @@ export default function Comida() {
               {results.map(f => (
                 <button key={f.id} onClick={() => { pick(f); setQ(''); }} style={{ border: 0, borderBottom: '1px solid var(--line)', background: '#fff', textAlign: 'left', padding: '8px 14px', minHeight: 52, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, cursor: 'pointer', font: '600 14px Inter, sans-serif', color: 'var(--ink)' }}>
                   <span>{f.name}</span>
-                  <span className="tiny muted" style={{ fontWeight: 500 }}>{f.k} kcal · {dec(f.p)} g prot / 100 {f.liquid ? 'ml' : 'g'}{f.src === 'meu' ? ' · seu' : f.src === 'rotulo' ? ' · média de rótulos' : ''}</span>
+                  <span className="tiny muted" style={{ fontWeight: 500 }}>{portionTxt(f)}{f.src === 'meu' ? ' · seu' : f.src === 'rotulo' ? ' · média de rótulos' : ''}</span>
                 </button>
               ))}
             </div>
@@ -196,6 +196,13 @@ export default function Comida() {
       <div className="tiny muted" style={{ textAlign: 'center' }}>Valores por 100 g da TACO (NEPA/UNICAMP, 4ª ed.).</div>
     </>
   );
+}
+
+/** Na lista: a medida caseira, se tiver ("1 xícara (100 ml) = 9 kcal"); se não, por 100 g/ml. */
+function portionTxt(f: Food) {
+  const u = f.liquid ? 'ml' : 'g', hu = f.units.find(x => x.g > 1);
+  return hu ? '1 ' + hu.l + ' (' + hu.g + ' ' + u + ') = ' + Math.round((hu.g * f.k) / 100) + ' kcal · ' + dec((hu.g * f.p) / 100) + ' g prot'
+    : f.k + ' kcal · ' + dec(f.p) + ' g prot / 100 ' + u;
 }
 
 // ================= sheets =================

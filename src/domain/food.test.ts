@@ -82,3 +82,9 @@ describe('porção sugerida', () => {
     expect(suggestPortion(f('x-brig'), 'lt', 1500, [], byId)).toBeNull();
   });
 });
+
+it('café: xícara, cafezinho e com açúcar', () => {
+  const r = searchFoods('cafe', FOODS).map(f => f.id);
+  expect(r).toContain('t471'); expect(r).toContain('x-cafea');
+  expect(FOODS.find(f => f.id === 't471')!.units.map(u => u.l)).toEqual(['ml', 'xícara', 'cafezinho', 'caneca']);
+});
