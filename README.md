@@ -39,11 +39,12 @@ O endereço não deve mudar depois que você começar a usar: os dados ficam pre
 ## Backup (Supabase)
 
 - O app grava tudo no celular primeiro. Com login, cada alteração vai para a tabela `records` do Supabase em poucos segundos, e o que for mais novo na nuvem desce para o celular (`src/sync/`).
-- Login por **código de 6 dígitos** no e-mail. Link mágico não serve: no iPhone, o app instalado não recebe o clique do e-mail.
+- Login por **e-mail e senha**. Não usamos link nem código por e-mail: o plano grátis exige SMTP próprio para mudar o texto dos e-mails, e o app instalado no iPhone não recebe o clique de links. A senha fica nas Senhas do iCloud.
 - Configuração do projeto (uma vez):
   1. SQL Editor → colar `supabase/schema.sql` → Run.
-  2. Authentication → Emails → Templates: em **Magic Link** e **Confirm signup**, incluir `{{ .Token }}` no texto.
-  3. Depois do primeiro login: Authentication → Sign In / Providers → desligar **Allow new users to sign up**.
+  2. Authentication → Sign In / Providers → Email → desligar **Confirm email**.
+  3. Criar a conta no app (Ajustes → Backup na nuvem → Criar conta).
+  4. Depois: Authentication → Sign In / Providers → desligar **Allow new users to sign up**.
 - A chave publishable fica no código (`src/sync/supabase.ts`); a secret key **nunca** entra no app.
 
 ## Fases

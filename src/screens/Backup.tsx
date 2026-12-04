@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSync, syncNow, signOut } from '../sync';
-import { sendCode, verifyCode } from '../sync/supabase';
+import { signIn, signUp } from '../sync/supabase';
 
 const ago = (t: number | null) => {
   if (!t) return 'nunca';
@@ -14,8 +14,8 @@ const ago = (t: number | null) => {
 export default function Backup() {
   const sync = useSync();
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [pass, setPass] = useState('');
+  const [mode, setMode] = useState<'entrar' | 'criar'>(() => (localStorage.getItem('had-account') ? 'entrar' : 'criar'));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -36,42 +36,35 @@ export default function Backup() {
     );
   }
 
-  const send = async () => {
+  const go = async () => {
     const e = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(e)) { setMsg('Confira o e-mail.'); return; }
+    if (pass.length < 8) { setMsg('A senha precisa ter pelo menos 8 caracteres.'); return; }
     setBusy(true); setMsg(null);
-    try { await sendCode(e); setStep('code'); setMsg('Enviamos um código para ' + e + '. Pode demorar 1 minuto; olhe o spam também.'); }
-    catch (err) { setMsg((err as Error).message); }
-    finally { setBusy(false); }
-  };
-  const verify = async () => {
-    setBusy(true); setMsg(null);
-    try { await verifyCode(email.trim().toLowerCase(), code.replace(/\D/g, '')); setCode(''); setStep('email'); }
-    catch (err) { setMsg((err as Error).message); }
+    try {
+      if (mode === 'criar') {
+        const r = await signUp(e, pass);
+        if (r === 'confirm') { setMsg('Conta criada, mas o Supabase pediu confirmação por e-mail. Desligue "Confirm email" (veja as instruções) e depois use Entrar.'); setMode('entrar'); return; }
+      } else await signIn(e, pass);
+      localStorage.setItem('had-account', '1');
+      setPass('');
+    } catch (err) { setMsg((err as Error).message); }
     finally { setBusy(false); }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="tiny muted">Entre com seu e-mail para guardar tudo na nuvem. Se trocar de celular, é só entrar de novo.</div>
-      {step === 'email' ? (
-        <div style={{ display: 'flex', gap: 8 }}>
-          <label htmlFor="bk-email" className="sr">E-mail</label>
-          <input id="bk-email" className="field" type="email" inputMode="email" autoComplete="email" placeholder="seu@email.com" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} />
-          <button className="chip on" style={{ height: 48 }} disabled={busy} onClick={send}>{busy ? '…' : 'Enviar código'}</button>
-        </div>
-      ) : (
-        <>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <label htmlFor="bk-code" className="sr">Código do e-mail</label>
-            <input id="bk-code" className="field" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos" maxLength={10} value={code} onChange={e => setCode(e.target.value)} onKeyDown={e => e.key === 'Enter' && verify()}
-              style={{ fontSize: 22, fontWeight: 700, letterSpacing: '0.2em' }} />
-            <button className="chip on" style={{ height: 48 }} disabled={busy || code.replace(/\D/g, '').length < 6} onClick={verify}>{busy ? '…' : 'Entrar'}</button>
-          </div>
-          <button className="ghost" onClick={() => { setStep('email'); setMsg(null); setCode(''); }}>Trocar e-mail ou pedir outro código</button>
-        </>
-      )}
+    <form style={{ display: 'flex', flexDirection: 'column', gap: 8 }} onSubmit={ev => { ev.preventDefault(); void go(); }}>
+      <div className="seg">
+        <button type="button" className={mode === 'criar' ? 'on' : ''} onClick={() => { setMode('criar'); setMsg(null); }}>Criar conta</button>
+        <button type="button" className={mode === 'entrar' ? 'on' : ''} onClick={() => { setMode('entrar'); setMsg(null); }}>Entrar</button>
+      </div>
+      <label htmlFor="bk-email" className="sr">E-mail</label>
+      <input id="bk-email" name="email" className="field" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder="seu@email.com" value={email} onChange={e => setEmail(e.target.value)} />
+      <label htmlFor="bk-pass" className="sr">Senha</label>
+      <input id="bk-pass" name="password" className="field" type="password" autoComplete={mode === 'criar' ? 'new-password' : 'current-password'} placeholder={mode === 'criar' ? 'Crie uma senha (o iPhone sugere)' : 'Senha'} value={pass} onChange={e => setPass(e.target.value)} />
+      <button type="submit" className="btn dark" disabled={busy}>{busy ? 'Aguarde…' : mode === 'criar' ? 'Criar conta e ligar backup' : 'Entrar e ligar backup'}</button>
+      <div className="tiny muted">{mode === 'criar' ? 'Só na primeira vez. Aceite a senha forte que o iPhone sugere: ela fica salva nas suas Senhas e é preenchida com Face ID.' : 'Se trocar de celular, é só entrar de novo que tudo volta.'}</div>
       {msg && <div className="small" style={{ background: 'var(--bg)', borderRadius: 12, padding: '10px 12px' }}>{msg}</div>}
-    </div>
+    </form>
   );
 }

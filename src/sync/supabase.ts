@@ -29,19 +29,25 @@ export function supabaseRemote(session: Session): Remote {
   };
 }
 
-/** Envia o código de 6 dígitos por e-mail (link não funciona no app instalado no iPhone). */
-export async function sendCode(email: string) {
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+/** Entrar com e-mail e senha (sem depender de e-mail enviado: funciona no app instalado no iPhone). */
+export async function signIn(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(traduz(error.message));
 }
-export async function verifyCode(email: string, token: string) {
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+/** Cria a conta. Com "Confirm email" desligado no Supabase, já entra direto. */
+export async function signUp(email: string, password: string): Promise<'ok' | 'confirm'> {
+  const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw new Error(traduz(error.message));
+  return data.session ? 'ok' : 'confirm';
 }
 
 function traduz(msg: string) {
+  if (/invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.';
+  if (/email not confirmed/i.test(msg)) return 'Esse e-mail ainda não foi confirmado. Desligue "Confirm email" no Supabase e crie a conta de novo.';
+  if (/already registered|already exists/i.test(msg)) return 'Esse e-mail já tem conta: use Entrar.';
+  if (/signups not allowed|signup.*disabled/i.test(msg)) return 'Criar conta está desligado neste app.';
+  if (/password.*(at least|short|weak)/i.test(msg)) return 'Senha fraca: use pelo menos 8 caracteres (o iPhone sugere uma forte).';
   if (/rate limit|security purposes/i.test(msg)) return 'Muitas tentativas. Espere um minuto e tente de novo.';
-  if (/expired|invalid/i.test(msg)) return 'Código inválido ou vencido. Peça um novo.';
-  if (/signups not allowed/i.test(msg)) return 'Esse e-mail não tem conta neste app.';
+  if (/fetch|network/i.test(msg)) return 'Sem conexão com a internet.';
   return msg;
 }
