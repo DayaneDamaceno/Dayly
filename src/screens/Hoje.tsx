@@ -1,0 +1,157 @@
+import { useState } from 'react';
+import { useStore } from '../store';
+import { DIAS, DIAS_LONGO, addDays, longDate, shortDate } from '../domain/dates';
+import { REPS, SNAME, SSHORT, etapa, isStrength } from '../domain/plan';
+import { doToday, fitDay, fitLater, skip } from '../domain/schedule';
+import { hasProgress } from '../domain/workout';
+import { isStandalone } from '../device';
+import { ICal, IGear, IPlay } from '../ui/Icons';
+
+export default function Hoje() {
+  const st = useStore();
+  const { ws, dayIdx, pending, w, beforeStart, finishedPlan, settings, todaySessions, workout } = st;
+  const [weightIn, setWeightIn] = useState('');
+  const [hideInstall, setHideInstall] = useState(() => localStorage.getItem('hide-install') === '1');
+
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Bom dia.' : hour < 18 ? 'Boa tarde.' : 'Boa noite.';
+  const weighedToday = st.weights.some(x => x.date === st.today);
+  const showWeigh = pending === null && dayIdx === settings.weighDay && !weighedToday;
+  const showInstall = !isStandalone() && !hideInstall;
+
+  const trainDays = ws.days.map((d, i) => (d.length ? i : -1)).filter(i => i >= 0);
+  const goal = trainDays.length - ws.resolved.length;
+  const doneN = trainDays.filter(i => st.doneDays.has(i)).length;
+
+  const started = hasProgress(workout);
+  const modeTitle = workout.mode === 'leve' ? 'Treino leve' : workout.mode === 'livre' ? 'Treino livre' : null;
+  const title = beforeStart ? 'O plano começa em ' + shortDate(settings.planStart)
+    : modeTitle || (workout.sessions.length ? workout.sessions.map(k => SNAME[k]).join(' + ') : 'Hoje é folga');
+  const desc = beforeStart ? 'Até lá, dá para fazer um treino livre ou leve.'
+    : workout.mode === 'leve' ? 'Caminhada 20 min + mobilidade · ~30 min'
+    : workout.mode === 'livre' ? 'Você escolhe na hora; o app sugere carga e repetições.'
+    : workout.sessions.length ? 'Semana ' + (w + 1) + ' · séries de ' + REPS[w] + (workout.sessions.some(isStrength) && workout.sessions.length > 1 ? ' · ~1h15' : ' · ~50 min')
+    : 'Descansar também é parte do plano. Se quiser se mexer, tem o treino leve.';
+  const cta = workout.finished ? 'Ver resumo' : started ? 'Continuar treino' : 'Começar treino';
+
+  let pend = null as null | { title: string; desc: string; opts: { label: string; sub: string; pick: () => void }[] };
+  if (pending !== null) {
+    const keys = ws.days[pending];
+    const label = keys.map(k => SNAME[k]).join(' + ');
+    const target = fitDay(ws, dayIdx);
+    const opts: { label: string; sub: string; pick: () => void }[] = [];
+    if (target !== null) {
+      const after = fitLater(ws, pending, dayIdx)!;
+      opts.push({ label: 'Encaixar ' + (DIAS_LONGO[target].endsWith('o') ? 'no ' : 'na ') + DIAS_LONGO[target], sub: DIAS[target] + ': ' + after.days[target].map(k => SSHORT[k]).join(' + '), pick: () => st.replan(after, 'Semana reorganizada') });
+    }
+    const todayStrength = todaySessions.filter(isStrength);
+    if (keys.some(isStrength) && !started) {
+      const after = doToday(ws, pending, dayIdx);
+      const moved = todayStrength.length ? (target !== null ? 'O treino de hoje vai para ' + DIAS_LONGO[target] : 'O treino de hoje fica para a próxima') : 'Hoje vira dia de ' + keys.filter(isStrength).join('');
+      opts.push({ label: 'Fazer ' + keys.filter(isStrength).join(' + ') + ' hoje', sub: moved, pick: () => st.replan(after, 'Hoje: treino ' + keys.filter(isStrength).join(' + ')) });
+    }
+    opts.push({ label: 'Pular esta semana', sub: 'A meta da semana vira ' + (goal - 1) + ' dias', pick: () => st.replan(skip(ws, pending), 'Pulado. Meta da semana ajustada') });
+    pend = { title: label + ' ficou pendente', desc: 'Era ' + DIAS_LONGO[pending] + '. Sem culpa: escolha como encaixar.', opts };
+  }
+
+  const saveW = () => {
+    const v = parseFloat(weightIn.replace(',', '.'));
+    if (v > 30 && v < 250) { void st.saveWeight(v); setWeightIn(''); }
+  };
+
+  return (
+    <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: 8 }}>
+        <div>
+          <div className="lbl">{longDate(st.today)}</div>
+          <h1 className="h" style={{ fontSize: 34, fontWeight: 800, marginTop: 4 }}>{greet}</h1>
+        </div>
+        <button onClick={() => st.setSheet('cfg')} aria-label="Ajustes" className="x" style={{ width: 48, height: 48, borderRadius: 24, background: '#fff' }}><IGear size={22} /></button>
+      </div>
+
+      {showInstall && (
+        <div className="card" style={{ background: '#E6EDFD' }}>
+          <div style={{ fontWeight: 700 }}>Instale o app no iPhone</div>
+          <div className="small">No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. Assim ele abre em tela cheia, funciona sem internet e seus dados ficam guardados.</div>
+          <button className="ghost white" onClick={() => { localStorage.setItem('hide-install', '1'); setHideInstall(true); }}>Entendi</button>
+        </div>
+      )}
+
+      {pend && (
+        <div className="card" style={{ border: '2px solid #E8A33D', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <div style={{ width: 40, height: 40, borderRadius: 12, background: '#FFE9C7', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><ICal stroke="#8A4B00" /></div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>{pend.title}</div>
+              <div className="small muted">{pend.desc}</div>
+            </div>
+          </div>
+          {pend.opts.map(o => (
+            <button key={o.label} onClick={o.pick} style={{ border: 0, background: 'var(--bg)', borderRadius: 14, padding: '10px 14px', minHeight: 52, cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontWeight: 700, fontSize: 14 }}>{o.label}</span>
+              <span className="tiny muted">{o.sub}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showWeigh && (
+        <div className="card" style={{ background: 'var(--dark)', color: '#fff' }}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>Hoje é dia de se pesar</div>
+            <div className="small" style={{ color: '#C9CCC4', marginTop: 2 }}>Em jejum, depois do banheiro, mesma balança.</div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label htmlFor="peso" className="sr">Peso em kg</label>
+            <input id="peso" type="text" inputMode="decimal" placeholder="65,0" value={weightIn} onChange={e => setWeightIn(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveW()}
+              style={{ flex: 1, height: 52, borderRadius: 14, border: 0, background: '#2A2D2E', color: '#fff', fontSize: 22, fontWeight: 700, padding: '0 16px', minWidth: 0 }} />
+            <span style={{ fontWeight: 600, color: '#C9CCC4' }}>kg</span>
+            <button className="btn lime" onClick={saveW}>Salvar</button>
+          </div>
+        </div>
+      )}
+
+      <div className="card" style={{ background: 'var(--lime)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="lbl" style={{ color: '#3A4416' }}>Treino de hoje</div>
+          {!beforeStart && <div className="pill" style={{ background: 'rgba(255,255,255,.5)', color: '#3A4416' }}>{finishedPlan ? 'Plano concluído!' : 'Semana ' + (w + 1) + ' de 12'}</div>}
+        </div>
+        <div>
+          <h2 className="h" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{title}</h2>
+          <div style={{ fontSize: 14, marginTop: 4, color: '#2E3512' }}>{desc}</div>
+        </div>
+        {(workout.entries.length > 0 || workout.mode === 'livre') && (
+          <button className="btn dark" onClick={() => st.setTab('treino')}><IPlay />{cta}</button>
+        )}
+        <button onClick={() => st.setSheet('day')} style={{ border: 0, background: 'rgba(255,255,255,.45)', borderRadius: 14, font: '600 14px Inter, sans-serif', color: '#2E3512', cursor: 'pointer', minHeight: 44 }}>
+          {workout.sessions.length && !beforeStart ? 'Hoje não rola esse treino? Ver opções' : 'Fazer um treino leve ou livre'}
+        </button>
+      </div>
+
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <div className="lbl">Sua semana</div>
+          <div className="small muted"><strong style={{ color: 'var(--ink)' }}>{doneN} de {goal}</strong> dias de treino</div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5 }}>
+          {DIAS.map((d, i) => {
+            const ss = ws.days[i], isToday = i === dayIdx, off = !ss.length;
+            const done = st.doneDays.has(i);
+            const missed = i < dayIdx && ss.length > 0 && !done;
+            const skipped = ws.resolved.includes(i);
+            return (
+              <div key={d} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, padding: '8px 0', borderRadius: 14, minHeight: 76,
+                background: isToday ? 'var(--dark)' : off ? 'transparent' : 'var(--bg)', color: isToday ? '#fff' : off ? '#6A6F69' : 'var(--ink)',
+                outline: off && !done ? '1px dashed #C9CCC4' : missed && !skipped ? '2px solid #E8A33D' : 'none', outlineOffset: -2 }}>
+                <div style={{ fontSize: 12, fontWeight: 700 }}>{d[0]}</div>
+                <div style={{ width: 8, height: 8, borderRadius: 4, background: done ? 'var(--blue)' : missed && !skipped ? '#E8A33D' : isToday ? 'var(--lime)' : '#C9CCC4' }} />
+                <div style={{ fontSize: 10, fontWeight: 600, textAlign: 'center', lineHeight: 1.2 }}>{skipped ? 'pulado' : off ? 'livre' : ss.map(k => SSHORT[k]).join('+')}</div>
+              </div>
+            );
+          })}
+        </div>
+        {!beforeStart && <div className="tiny muted">Etapa {etapa(w)} · semana de {shortDate(st.monday)} a {shortDate(addDays(st.monday, 6))}</div>}
+      </div>
+    </>
+  );
+}

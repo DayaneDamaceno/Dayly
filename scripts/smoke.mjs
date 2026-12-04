@@ -1,0 +1,82 @@
+// Teste de fumaça: abre o build num Chrome em tamanho de iPhone e passa pelos fluxos principais.
+// Uso: npm run build && node scripts/smoke.mjs
+import { preview } from 'vite';
+import puppeteer from 'puppeteer-core';
+import { mkdirSync } from 'node:fs';
+
+const OUT = process.env.SHOTS || 'smoke-shots';
+mkdirSync(OUT, { recursive: true });
+const server = await preview({ preview: { port: 4317, strictPort: true } });
+const url = 'http://localhost:4317/';
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const page = await browser.newPage();
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const errors = [];
+page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = async name => { await sleep(300); await page.screenshot({ path: `${OUT}/${name}.png` }); };
+const clickText = async (text, sel = 'button, a') => {
+  const ok = await page.evaluate((text, sel) => {
+    const el = [...document.querySelectorAll(sel)].find(e => e.textContent.replace(/\s+/g, ' ').trim().includes(text));
+    if (!el) return false; el.click(); return true;
+  }, text, sel);
+  if (!ok) throw new Error('não achei: ' + text);
+  await sleep(250);
+};
+const text = () => page.evaluate(() => document.body.innerText);
+
+try {
+  await page.goto(url, { waitUntil: 'networkidle0' });
+  await shot('01-hoje');
+  console.log('hoje tem pendência:', (await text()).includes('ficou pendente'));
+  await clickText('Entendi');
+  await clickText('Pular esta semana');
+  await shot('02-hoje-pulado');
+  await clickText('Começar treino');
+  await shot('03-aquecimento');
+  await clickText('Feito, próximo');
+  await shot('04-bloco1');
+  for (let k = 1; k <= 3; k++) { await page.click(`button[aria-label^="Série ${k}"]`); await sleep(150); }
+  await clickText('Pular', '.rest button');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('05-series');
+  await clickText('Leve');
+  await sleep(300);
+  const t1 = await text();
+  console.log('conselho:', (t1.match(/Semana que vem[^\n]*/) || [''])[0]);
+  await page.evaluate(() => document.querySelector('.main').scrollTo(0, 9999));
+  await shot('06-feel');
+  await clickText('Trocar', 'button.ghost');
+  await shot('07-troca');
+  await clickText('Supino com halteres', '.sheet button');
+  await clickText('Usar este');
+  console.log('trocado:', (await text()).includes('Você trocou'));
+  await clickText('Desfazer');
+  // persistência
+  await page.reload({ waitUntil: 'networkidle0' });
+  await clickText('Treino', 'nav button');
+  await sleep(300);
+  console.log('após recarregar, séries:', ((await text()).match(/\d+\/\d+ séries/) || [''])[0]);
+  await shot('08-recarregado');
+  // carga manual
+  await clickText('Hoje', 'nav button');
+  await page.click('button[aria-label="Ajustes"]');
+  await shot('09-ajustes');
+  await clickText('Hack', '.sheet button');
+  await page.click('button[aria-label="Fechar"]');
+  await clickText('Hoje não rola');
+  await shot('10-opcoes');
+  await clickText('Treino leve');
+  await shot('11-leve');
+  await clickText('Progresso', 'nav button');
+  await shot('12-progresso');
+  console.log('SW registrado:', await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())));
+} catch (e) {
+  errors.push('script: ' + e.message);
+  await shot('erro');
+}
+console.log(errors.length ? 'ERROS:\n' + errors.join('\n') : 'SEM ERROS');
+await browser.close();
+await new Promise(r => server.httpServer.close(r));

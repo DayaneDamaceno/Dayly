@@ -1,0 +1,7 @@
+node_modules
+dist
+dev-dist
+smoke-shots
+*.log
+.env*
+*.tsbuildinfo
