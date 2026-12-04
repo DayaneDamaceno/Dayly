@@ -11,6 +11,10 @@ export interface DayFood { date: string; meals: Partial<Record<MealId, { items: 
 export interface DayWater { date: string; log: { t: string; ml: number }[]; updatedAt: number }
 export interface Fav { id: string; name: string; items: FoodItem[]; updatedAt: number }
 export type MyFood = Food & { updatedAt: number };
+export interface PeriodRec { start: string; days: number | null; updatedAt: number }
+/** Medidas com fita ou bioimpedância de um dia. id = tipo|data */
+export interface Measure { id: string; kind: 'fita' | 'bio'; date: string; v: Record<string, number>; updatedAt: number }
+export interface Symptoms { date: string; list: string[]; updatedAt: number }
 /** Marca de registro apagado, para o backup também apagar. */
 export interface Tomb { id: string; tbl: string; key: string; updatedAt: number }
 
@@ -26,13 +30,17 @@ export const db = new Dexie('dayly') as Dexie & {
   water: EntityTable<DayWater, 'date'>;
   favs: EntityTable<Fav, 'id'>;
   foods: EntityTable<MyFood, 'id'>;
+  periods: EntityTable<PeriodRec, 'start'>;
+  measures: EntityTable<Measure, 'id'>;
+  symptoms: EntityTable<Symptoms, 'date'>;
 };
 db.version(1).stores({ kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date' });
 db.version(2).stores({ tombs: 'id' });
 db.version(3).stores({ food: 'date', water: 'date', favs: 'id', foods: 'id' });
+db.version(4).stores({ periods: 'start', measures: 'id', symptoms: 'date' });
 
 /** Tabelas que vão para o backup e o nome da chave de cada uma. */
-export const SYNCED = { kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date', food: 'date', water: 'date', favs: 'id', foods: 'id' } as const;
+export const SYNCED = { kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date', food: 'date', water: 'date', favs: 'id', foods: 'id', periods: 'start', measures: 'id', symptoms: 'date' } as const;
 export type SyncedTable = keyof typeof SYNCED;
 
 /** Apaga um registro deixando a marca para o backup. */

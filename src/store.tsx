@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, del, readSettings, setSetting, type DayFood, type DayWater, type Settings, type WeekRec } from './db';
+import { db, del, readSettings, setSetting, type DayFood, type DayWater, type PeriodRec, type Settings, type WeekRec } from './db';
+import { predict } from './domain/cycle';
 import { FOODS, mealAt, proteinGoal, waterGoal, type Food, type FoodItem, type MealId } from './domain/food';
 import { addDays, dow, mondayOf, todayIso } from './domain/dates';
 import { REPS, type SessionKey } from './domain/plan';
@@ -9,7 +10,7 @@ import type { CardioRun } from './domain/cardio';
 import { buildEntries, hasProgress, type LoadRec, type Mode, type Workout } from './domain/workout';
 
 export type Tab = 'hoje' | 'treino' | 'cardio' | 'comida' | 'prog';
-export type Sheet = null | 'day' | 'lib' | 'swap' | 'cfg' | 'food' | 'water' | 'myfood';
+export type Sheet = null | 'day' | 'lib' | 'swap' | 'cfg' | 'food' | 'water' | 'myfood' | 'cycle';
 interface Toast { msg: string; undo?: () => void; id: number }
 
 function useToday() {
@@ -39,7 +40,10 @@ function useStoreValue() {
   const water7 = useLiveQuery(() => db.water.where('date').between(addDays(today, -6), today, true, true).toArray(), [today]);
   const favs = useLiveQuery(() => db.favs.toArray(), []);
   const myFoods = useLiveQuery(() => db.foods.toArray(), []);
-  const ready = kv !== undefined && weekWorkouts !== undefined && loadsArr !== undefined && weights !== undefined && dayFood !== undefined;
+  const periodsArr = useLiveQuery(() => db.periods.toArray(), []);
+  const measures = useLiveQuery(() => db.measures.toArray(), []);
+  const symptoms = useLiveQuery(async () => (await db.symptoms.get(today))?.list || [], [today]);
+  const ready = kv !== undefined && weekWorkouts !== undefined && loadsArr !== undefined && weights !== undefined && dayFood !== undefined && periodsArr !== undefined;
 
   const wIdx = weekIndex(settings.planStart, today);
   const beforeStart = wIdx === null;
@@ -68,6 +72,10 @@ function useStoreValue() {
   const eaten = { kcal: dayItems.reduce((a, b) => a + b.kcal, 0), p: Math.round(dayItems.reduce((a, b) => a + b.p, 0)) };
   const waterToday = (water7 || []).find(x => x.date === today);
   const waterMl = (waterToday?.log || []).reduce((a, b) => a + b.ml, 0);
+
+  // ---------- ciclo
+  const periods = useMemo(() => (periodsArr || []).map(p => ({ start: p.start, days: p.days })), [periodsArr]);
+  const cycle = useMemo(() => predict(periods, today), [periods, today]);
 
   // ---------- UI
   const [tab, setTab] = useState<Tab>('hoje');
@@ -177,13 +185,32 @@ function useStoreValue() {
     });
   }, [today, say]);
 
+  /** Mudanças no ciclo com desfazer: guarda a lista anterior inteira (é pequena). */
+  const editPeriods = useCallback(async (fn: (p: PeriodRec[]) => PeriodRec[], msg: string) => {
+    const before = await db.periods.toArray();
+    const after = fn(before.map(x => ({ ...x })));
+    const apply = async (target: PeriodRec[]) => {
+      const cur = await db.periods.toArray();
+      for (const x of cur) if (!target.some(t => t.start === x.start)) await del('periods', x.start);
+      const now = Date.now();
+      for (const t of target) {
+        const old = cur.find(x => x.start === t.start);
+        if (!old || old.days !== t.days) await db.periods.put({ ...t, updatedAt: now });
+      }
+    };
+    await apply(after);
+    say(msg, () => apply(before));
+  }, [say]);
+  const setSymptoms = useCallback(async (list: string[]) => { await db.symptoms.put({ date: today, list, updatedAt: Date.now() }); }, [today]);
+
   return {
     ready, today, monday, dayIdx, settings, setSetting, w, beforeStart, finishedPlan, ws, weekWorkouts: byDate, doneDays, pending,
     todaySessions, workout, stored, loads, nextReps, weights: weights || [],
     tab, setTab, sheet, setSheet, swapTarget, setSwapTarget, cur, setCur, toast, setToast, say, restEnd, setRestEnd, crun, setCrun,
     saveWorkout, saveWeek, saveLoad, replan, setMode, saveWeight,
     yesterday, meals, yMeals: yFood?.meals || {}, eaten, goals, kg, water7: water7 || [], waterToday, waterMl, favs: favs || [], myFoods: myFoods || [], allFoods,
-    addFood, removeFood, setMealDone, addWater, removeWater, mealId, setMealId, foodPick, setFoodPick
+    addFood, removeFood, setMealDone, addWater, removeWater, mealId, setMealId, foodPick, setFoodPick,
+    periods, cycle, editPeriods, measures: measures || [], symptoms: symptoms || [], setSymptoms
   };
 }
 

@@ -52,5 +52,5 @@ O endereço não deve mudar depois que você começar a usar: os dados ficam pre
 1. ✅ Base instalável e offline, Hoje, Treino com o plano real, progressão de carga, descanso com bipe, replanejamento, aparelhos, exportar/restaurar backup.
 2. ✅ Cardio guiado: timer por blocos com bipe, calibração da velocidade pela fala, abdominal 20/10, livre (esteira/bike), marca o treino do dia.
 3. ✅ Comida com a TACO completa (591 alimentos, offline), medidas caseiras, cadastro pelo rótulo, favoritos, "repetir ontem", lanches que cabem no dia, meta de proteína e água.
-4. Progresso: peso, medidas, bioimpedância, constância e ciclo.
+4. ✅ Progresso: mapa de constância real, resumo da semana passada com uma dica, gráfico de peso com tendência e dias de retenção, medidas com fita, bioimpedância (recalcula a meta de calorias) e ciclo que aprende (previsão, calendário, sintomas).
 5. ✅ Backup automático no Supabase (adiantado) · lembretes (push) ainda por fazer.

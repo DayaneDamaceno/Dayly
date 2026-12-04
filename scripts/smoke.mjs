@@ -136,6 +136,54 @@ try {
   await page.click('button[aria-label="Fechar"]');
   await clickText('Progresso', 'nav button');
   await shot('12-progresso');
+  // peso: duas pesagens para o gráfico aparecer
+  await page.evaluate(async () => {
+    const open = indexedDB.open('dayly');
+    await new Promise(r => { open.onsuccess = r; });
+    const tx = open.result.transaction('weights', 'readwrite');
+    const d = new Date(); d.setDate(d.getDate() - 14);
+    const iso = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    tx.objectStore('weights').put({ date: iso(d), kg: 65.4, updatedAt: Date.now() });
+    d.setDate(d.getDate() + 7); tx.objectStore('weights').put({ date: iso(d), kg: 65.0, updatedAt: Date.now() });
+    await new Promise(r => { tx.oncomplete = r; });
+  });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await clickText('Progresso', 'nav button');
+  await page.type('#peso-p', '64,7');
+  await clickText('Salvar', '.card button');
+  await sleep(300);
+  console.log('peso:', ((await text()).match(/[\d,]+ kg\s*tendência atual/) || [''])[0].replace(/\s+/g, ' '));
+  // medidas
+  await clickText('Preencher');
+  await page.type('#fitacintura', '72');
+  await page.type('#fitaquadril', '98');
+  const saveIn = t => page.evaluate(t => [...document.querySelectorAll('.card')].find(c => c.textContent.includes(t)).querySelector('button.chip').click(), t);
+  await saveIn('Medidas com fita'); await sleep(200);
+  await saveIn('Bioimpedância');
+  await sleep(200);
+  await page.type('#biomagra', '45');
+  await page.type('#biogordura', '28');
+  await saveIn('Bioimpedância');
+  await sleep(300);
+  console.log('meta pela bio:', ((await text()).match(/Meta recalculada: \d+ kcal/) || ['(sem)'])[0]);
+  await page.evaluate(() => document.querySelector('.main').scrollTo(0, 99999));
+  await shot('24-medidas');
+  // ciclo
+  await clickText('Abrir o calendário do ciclo');
+  await shot('25-ciclo-vazio');
+  await clickText('Menstruação começou hoje');
+  await sleep(300);
+  console.log('ciclo:', ((await text()).match(/Dia 1 de menstruação/) || ['(sem)'])[0]);
+  await clickText('Cólica', '.sheet button');
+  console.log('sugere leve:', (await text()).includes('Quer trocar o treino de hoje'));
+  await page.evaluate(() => document.querySelector('.sheet .body').scrollTo(0, 0));
+  await shot('26-ciclo');
+  await page.click('button[aria-label="Fechar"]');
+  await page.evaluate(() => document.querySelector('.main').scrollTo(0, 0));
+  await shot('27-progresso-cheio');
+  await clickText('Hoje', 'nav button');
+  console.log('pílula:', ((await text()).match(/Dia \d+ da menstruação/) || ['(sem)'])[0]);
+  await shot('28-hoje-pilula');
   console.log('SW registrado:', await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())));
 } catch (e) {
   errors.push('script: ' + e.message);

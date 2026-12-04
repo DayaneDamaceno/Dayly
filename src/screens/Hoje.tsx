@@ -6,7 +6,8 @@ import { doToday, fitDay, fitLater, skip } from '../domain/schedule';
 import { hasProgress } from '../domain/workout';
 import { isStandalone } from '../device';
 import { useSync } from '../sync';
-import { ICal, IClose, IGear, IPlay } from '../ui/Icons';
+import { ICal, IClose, IDrop, IGear, IPlay } from '../ui/Icons';
+import { pillText } from '../domain/cycle';
 import { Bar, WaterRow } from './Comida';
 
 export default function Hoje() {
@@ -70,6 +71,11 @@ export default function Hoje() {
         <div>
           <div className="lbl">{longDate(st.today)}</div>
           <h1 className="h" style={{ fontSize: 34, fontWeight: 800, marginTop: 4 }}>{greet}</h1>
+          {st.cycle.has && (
+            <button onClick={() => st.setSheet('cycle')} style={{ marginTop: 6, border: 0, background: '#FCE8EE', color: '#6E1F33', borderRadius: 999, height: 32, padding: '0 12px 0 8px', font: '600 12px Inter, sans-serif', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <IDrop size={14} fill="#E5728F" />{pillText(st.cycle)}
+            </button>
+          )}
         </div>
         <button onClick={() => st.setSheet('cfg')} aria-label="Ajustes" className="x" style={{ width: 48, height: 48, borderRadius: 24, background: '#fff' }}><IGear size={22} /></button>
       </div>

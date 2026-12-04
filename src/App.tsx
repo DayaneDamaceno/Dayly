@@ -5,6 +5,7 @@ import Hoje from './screens/Hoje';
 import Treino from './screens/Treino';
 import Cardio, { useCardioTicker } from './screens/Cardio';
 import Comida, { FoodSheet, MyFoodSheet, WaterSheet } from './screens/Comida';
+import Progresso, { CycleSheet } from './screens/Progresso';
 import { CfgSheet, DaySheet, LibSheet } from './screens/Sheets';
 import { chime, ensureAudio } from './device';
 import { ICardio, IComida, IHome, IProg, ITreino } from './ui/Icons';
@@ -12,10 +13,6 @@ import { ICardio, IComida, IHome, IProg, ITreino } from './ui/Icons';
 const TABS: [Tab, string, (p: { size?: number }) => ReactNode][] = [
   ['hoje', 'Hoje', IHome], ['treino', 'Treino', ITreino], ['cardio', 'Cardio', ICardio], ['comida', 'Comida', IComida], ['prog', 'Progresso', IProg]
 ];
-
-const SOON: Record<string, [string, string]> = {
-  prog: ['Progresso', 'Gráfico de peso, medidas, bioimpedância, mapa de constância e o ciclo chegam na fase 4. Seus treinos e pesagens já estão sendo guardados desde hoje.']
-};
 
 export default function App() {
   const st = useStore();
@@ -53,15 +50,7 @@ export default function App() {
         {st.tab === 'treino' && <Treino />}
         {st.tab === 'cardio' && <Cardio />}
         {st.tab === 'comida' && <Comida />}
-        {SOON[st.tab] && (
-          <>
-            <div style={{ paddingTop: 8 }}>
-              <div className="lbl">Em construção</div>
-              <h1 className="h" style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>{SOON[st.tab][0]}</h1>
-            </div>
-            <div className="card small" style={{ fontSize: 14 }}>{SOON[st.tab][1]}</div>
-          </>
-        )}
+        {st.tab === 'prog' && <Progresso />}
       </main>
 
       <div className="floating">
@@ -114,6 +103,7 @@ export default function App() {
       {st.sheet === 'food' && <FoodSheet />}
       {st.sheet === 'myfood' && <MyFoodSheet />}
       {st.sheet === 'water' && <WaterSheet />}
+      {st.sheet === 'cycle' && <CycleSheet />}
     </div>
   );
 }
