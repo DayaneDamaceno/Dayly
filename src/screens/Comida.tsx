@@ -238,6 +238,16 @@ export function FoodSheet() {
 
 export function MyFoodSheet() {
   const st = useStore();
+  return (
+    <SheetFrame title="Cadastrar alimento" sub="Copie da tabela nutricional do rótulo.">
+      <MyFoodForm cta="Salvar e adicionar" onSaved={f => { st.setFoodPick(f); st.setSheet('food'); }} />
+    </SheetFrame>
+  );
+}
+
+/** Cadastro pelo rótulo (usado na Comida e em Ajustes → Meus alimentos). */
+export function MyFoodForm({ cta, onSaved }: { cta: string; onSaved: (f: Food) => void }) {
+  const st = useStore();
   const [v, setV] = useState({ name: '', portion: '', g: '', kcal: '', p: '', liquid: false });
   const n = (s: string) => parseFloat(s.replace(',', '.'));
   const ok = v.name.trim().length > 1 && n(v.g) > 0 && n(v.kcal) >= 0 && n(v.p) >= 0;
@@ -250,11 +260,12 @@ export function MyFoodSheet() {
   const save = async () => {
     const f = customFood(v.name, v.portion, n(v.g), n(v.kcal), n(v.p), v.liquid);
     await db.foods.put({ ...f, updatedAt: Date.now() });
-    st.setFoodPick(f); st.setSheet('food');
     st.say('Cadastrado: ' + f.name);
+    setV({ name: '', portion: '', g: '', kcal: '', p: '', liquid: false });
+    onSaved(f);
   };
   return (
-    <SheetFrame title="Cadastrar alimento" sub="Copie da tabela nutricional do rótulo.">
+    <>
       {field('name', 'Nome', 'Ex.: Barra de proteína X', false)}
       <div className="seg" style={{ flex: 'none' }}>
         <button className={!v.liquid ? 'on' : ''} onClick={() => setV({ ...v, liquid: false })}>Sólido (g)</button>
@@ -268,8 +279,8 @@ export function MyFoodSheet() {
         {field('kcal', 'kcal na porção', 'Ex.: 180')}
         {field('p', 'Proteína (g) na porção', 'Ex.: 15')}
       </div>
-      <button className="btn dark" style={{ flex: 'none' }} disabled={!ok} onClick={save}>Salvar e adicionar</button>
-    </SheetFrame>
+      <button className="btn dark" style={{ flex: 'none' }} disabled={!ok} onClick={save}>{cta}</button>
+    </>
   );
 }
 

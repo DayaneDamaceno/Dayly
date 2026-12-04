@@ -26,4 +26,9 @@ export const IPlus = (p: P) => <I {...p} w={2.4}><path d="M12 6v12M6 12h12" /></
 export const ITrash = (p: P) => <I {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></I>;
 export const IStar = (p: P) => <I {...p}><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" /></I>;
 export const IRepeat = (p: P) => <I {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></I>;
+export const ICloud = (p: P) => <I {...p}><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z" /></I>;
+export const IBell = (p: P) => <I {...p}><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></I>;
+export const ITarget = (p: P) => <I {...p}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /></I>;
+export const IData = (p: P) => <I {...p}><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" /></I>;
+export const IChevron = (p: P & { left?: boolean }) => <I {...p}><path d={p.left ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} /></I>;
 export const IDrop = ({ size = 16, fill = '#2F80ED' }: { size?: number; fill?: string }) => <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" /></svg>;

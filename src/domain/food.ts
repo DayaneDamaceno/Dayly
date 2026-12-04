@@ -2,7 +2,7 @@ import taco from '../data/taco.json';
 
 export interface Unit { l: string; g: number }
 /** Valores por 100 g (ou 100 ml para líquidos). */
-export interface Food { id: string; name: string; k: number; p: number; c?: number; f?: number; units: Unit[]; liquid: boolean; src: 'taco' | 'rotulo' | 'meu' }
+export interface Food { id: string; name: string; k: number; p: number; c?: number; f?: number; units: Unit[]; liquid: boolean; src: 'taco' | 'rotulo' | 'meu'; alias?: string }
 export interface FoodItem { id: string; fid: string; name: string; amt: number; unit: string; g: number; kcal: number; p: number }
 export type MealId = 'cafe' | 'lm' | 'alm' | 'lt' | 'jan';
 export interface MealDef { id: MealId; name: string; short: string; time: string; from: number; snack?: boolean; sugg: string[] }
@@ -21,28 +21,78 @@ const U: Record<number, Unit[]> = {
   157: [{ l: 'fatia', g: 15 }], 110: [{ l: 'colher de sopa', g: 12 }], 100: [{ l: 'ramo', g: 20 }], 260: [{ l: 'colher de sopa', g: 13 }],
   140: [{ l: 'unidade', g: 40 }], 18: [{ l: 'fatia', g: 60 }], 16: [{ l: 'fatia', g: 60 }], 13: [{ l: 'unidade', g: 6 }],
   495: [{ l: 'quadradinho', g: 5 }], 471: [{ l: 'xícara', g: 100 }], 480: [{ l: 'lata', g: 350 }], 481: [{ l: 'lata', g: 350 }],
-  277: [{ l: 'colher de sopa', g: 20 }], 398: [{ l: 'coxa', g: 70 }]
+  277: [{ l: 'colher de sopa', g: 20 }], 398: [{ l: 'coxa', g: 70 }],
+  93: [{ l: 'porção', g: 100 }], 408: [{ l: 'filé', g: 100 }, { l: 'colher de sopa (desfiado)', g: 25 }], 393: [{ l: 'pedaço', g: 100 }],
+  328: [{ l: 'pedaço', g: 80 }], 26: [{ l: 'xícara', g: 30 }, { l: 'tigela', g: 45 }], 491: [{ l: 'colher de sopa', g: 10 }],
+  455: [{ l: 'caixinha', g: 200 }], 198: [{ l: 'fatia', g: 40 }], 167: [{ l: 'tigela', g: 300 }], 168: [{ l: 'tigela', g: 300 }],
+  540: [{ l: 'concha', g: 220 }], 56: [{ l: 'unidade', g: 80 }], 58: [{ l: 'unidade', g: 80 }], 474: [{ l: 'lata', g: 350 }],
+  1: [{ l: 'colher de servir', g: 45 }], 442: [{ l: 'unidade', g: 70 }], 386: [{ l: 'unidade', g: 70 }], 383: [{ l: 'fatia', g: 100 }]
 };
 // Para a busca achar pelo nome do dia a dia.
 const ALIAS: Record<number, string> = {
   3: 'arroz branco', 561: 'feijao', 410: 'frango grelhado peito', 377: 'bife carne grelhada', 326: 'carne moida', 488: 'ovo cozido',
   490: 'ovo frito', 53: 'pao frances paozinho', 471: 'cafe preto coado', 463: 'mussarela queijo', 261: 'manteiga', 222: 'maca',
-  182: 'banana', 226: 'mamao', 215: 'suco de laranja', 480: 'coca refri', 481: 'guarana refri', 88: 'batata doce', 7: 'aveia'
+  182: 'banana', 226: 'mamao', 215: 'suco de laranja', 480: 'coca refri', 481: 'guarana refri', 88: 'batata doce', 7: 'aveia',
+  93: 'batata frita caseira no oleo', 408: 'frango cozido desfiado peito', 393: 'galinha caipira frango caipira cozido', 328: 'acem carne de panela cozida',
+  26: 'sucrilhos cereal de milho acucarado flocos', 25: 'corn flakes cereal sem acucar', 491: 'nescau toddy achocolatado em po',
+  455: 'toddynho achocolatado pronto', 198: 'goiabada', 167: 'acai na tigela com guarana', 168: 'acai puro polpa',
+  448: 'iogurte natural integral', 449: 'iogurte natural desnatado', 461: 'queijo minas frescal', 474: 'cerveja', 1: 'arroz integral'
 };
 
-// Fora da TACO (ou sem valor nela): médias de rótulos. Bom conferir com o seu.
+// Fora da TACO (ou sem valor nela): médias de rótulos e de receitas caseiras. Bom conferir com o seu.
+const X = (id: string, name: string, k: number, p: number, units: Unit[], alias = '', liquid = false): Food =>
+  ({ id: 'x-' + id, name, k, p, units: [{ l: liquid ? 'ml' : 'g', g: 1 }, ...units], liquid, src: 'rotulo', alias });
 const EXTRAS: Food[] = [
-  { id: 'x-leite', name: 'Leite integral (caixinha)', k: 60, p: 3, units: [{ l: 'ml', g: 1 }, { l: 'copo', g: 200 }], liquid: true, src: 'rotulo' },
-  { id: 'x-leited', name: 'Leite desnatado (caixinha)', k: 34, p: 3.1, units: [{ l: 'ml', g: 1 }, { l: 'copo', g: 200 }], liquid: true, src: 'rotulo' },
-  { id: 'x-whey', name: 'Whey protein concentrado', k: 400, p: 77, units: [{ l: 'g', g: 1 }, { l: 'scoop', g: 30 }], liquid: false, src: 'rotulo' },
-  { id: 'x-iogg', name: 'Iogurte grego tradicional', k: 120, p: 5, units: [{ l: 'g', g: 1 }, { l: 'pote', g: 100 }], liquid: false, src: 'rotulo' },
-  { id: 'x-peru', name: 'Peito de peru defumado', k: 100, p: 17, units: [{ l: 'g', g: 1 }, { l: 'fatia', g: 15 }], liquid: false, src: 'rotulo' },
-  { id: 'x-gran', name: 'Granola tradicional', k: 420, p: 9, units: [{ l: 'g', g: 1 }, { l: 'colher de sopa', g: 12 }], liquid: false, src: 'rotulo' },
-  { id: 'x-tap', name: 'Tapioca (goma hidratada)', k: 240, p: 0, units: [{ l: 'g', g: 1 }, { l: 'colher de sopa', g: 20 }], liquid: false, src: 'rotulo' },
-  { id: 'x-pform', name: 'Pão de forma tradicional', k: 260, p: 9, units: [{ l: 'g', g: 1 }, { l: 'fatia', g: 25 }], liquid: false, src: 'rotulo' },
-  { id: 'x-mac', name: 'Macarrão cozido', k: 158, p: 5.8, units: [{ l: 'g', g: 1 }, { l: 'pegador', g: 110 }], liquid: false, src: 'rotulo' },
-  { id: 'x-tila', name: 'Tilápia grelhada', k: 128, p: 26, units: [{ l: 'g', g: 1 }, { l: 'filé', g: 120 }], liquid: false, src: 'rotulo' },
-  { id: 'x-req', name: 'Requeijão cremoso', k: 260, p: 9, units: [{ l: 'g', g: 1 }, { l: 'colher de sopa', g: 30 }], liquid: false, src: 'rotulo' }
+  X('leite', 'Leite integral (caixinha)', 60, 3, [{ l: 'copo', g: 200 }], '', true),
+  X('leited', 'Leite desnatado (caixinha)', 34, 3.1, [{ l: 'copo', g: 200 }], '', true),
+  X('whey', 'Whey protein concentrado', 400, 77, [{ l: 'scoop', g: 30 }]),
+  X('iogg', 'Iogurte grego tradicional', 120, 5, [{ l: 'pote', g: 100 }]),
+  X('peru', 'Peito de peru defumado', 100, 17, [{ l: 'fatia', g: 15 }]),
+  X('gran', 'Granola tradicional', 420, 9, [{ l: 'colher de sopa', g: 12 }]),
+  X('tap', 'Tapioca (goma hidratada)', 240, 0, [{ l: 'colher de sopa', g: 20 }, { l: 'tapioca média (só a massa)', g: 60 }], 'tapioca beiju'),
+  X('pform', 'Pão de forma tradicional', 260, 9, [{ l: 'fatia', g: 25 }]),
+  X('mac', 'Macarrão cozido', 158, 5.8, [{ l: 'pegador', g: 110 }]),
+  X('tila', 'Tilápia grelhada', 128, 26, [{ l: 'filé', g: 120 }]),
+  X('req', 'Requeijão cremoso', 260, 9, [{ l: 'colher de sopa', g: 30 }]),
+  // batata frita: o óleo é o que muda tudo
+  X('bfair', 'Batata frita caseira na air fryer', 135, 3, [{ l: 'porção', g: 100 }], 'batata frita airfryer air fry caseira crua cortada'),
+  X('bfcong', 'Batata pré-frita congelada na air fryer', 180, 2.5, [{ l: 'porção', g: 100 }], 'batata frita congelada pacote airfryer air fry forno'),
+  X('bfcongo', 'Batata pré-frita congelada frita no óleo', 280, 3.4, [{ l: 'porção', g: 100 }], 'batata frita congelada pacote oleo'),
+  X('bflanch', 'Batata frita de lanchonete', 312, 3.4, [{ l: 'porção média', g: 110 }], 'batata frita fast food lanchonete'),
+  // iogurtes
+  X('iogcop', 'Iogurte de copinho com sabor', 88, 2.8, [{ l: 'copinho', g: 100 }], 'iogurte copinho polpa morango'),
+  X('ioggar', 'Iogurte de garrafa integral com sabor', 78, 2.7, [{ l: 'copo', g: 200 }], 'iogurte garrafa litro integral', true),
+  X('ioggarz', 'Iogurte de garrafa zero açúcar', 38, 3.3, [{ l: 'copo', g: 200 }], 'iogurte garrafa zero desnatado light', true),
+  X('ioggz', 'Iogurte grego zero açúcar', 65, 6.5, [{ l: 'pote', g: 100 }], 'iogurte grego zero light'),
+  X('blac', 'Bebida láctea com sabor', 70, 2, [{ l: 'copo', g: 200 }], 'iogurte bebida lactea garrafa', true),
+  // pizza (fatia de pizza grande, 8 pedaços)
+  X('pzmus', 'Pizza de mussarela', 266, 11.4, [{ l: 'fatia', g: 110 }], 'pizza queijo'),
+  X('pzcal', 'Pizza de calabresa', 280, 11, [{ l: 'fatia', g: 110 }], 'pizza calabresa'),
+  X('pzport', 'Pizza portuguesa', 250, 11, [{ l: 'fatia', g: 120 }], 'pizza portuguesa'),
+  X('pzfran', 'Pizza de frango com catupiry', 265, 13, [{ l: 'fatia', g: 115 }], 'pizza frango catupiry requeijao'),
+  X('pzmarg', 'Pizza margherita', 240, 10, [{ l: 'fatia', g: 105 }], 'pizza marguerita margarita'),
+  X('pz4q', 'Pizza quatro queijos', 300, 13, [{ l: 'fatia', g: 110 }], 'pizza 4 queijos'),
+  X('pzcost', 'Pizza de costela com barbecue', 280, 13, [{ l: 'fatia', g: 120 }], 'pizza costela barbecue bbq'),
+  // caseiros do dia a dia
+  X('piraog', 'Pirão de galinha caipira', 90, 2.5, [{ l: 'concha', g: 150 }], 'pirao galinha frango caipira'),
+  X('piraoc', 'Pirão de carne (acém)', 95, 3, [{ l: 'concha', g: 150 }], 'pirao carne'),
+  X('strog', 'Strogonoff de frango', 160, 12, [{ l: 'concha', g: 130 }], 'estrogonofe strogonoff'),
+  X('ovomex', 'Ovo mexido', 180, 12, [{ l: 'ovo', g: 55 }], 'ovo mexido'),
+  X('lingt', 'Linguiça toscana grelhada', 300, 17, [{ l: 'gomo', g: 80 }], 'linguica toscana churrasco'),
+  X('salsi', 'Salsicha', 250, 12, [{ l: 'unidade', g: 50 }], 'salsicha hot dog cachorro quente'),
+  X('bacon', 'Bacon frito', 540, 37, [{ l: 'fatia', g: 8 }], 'bacon'),
+  X('misto', 'Misto quente', 280, 14, [{ l: 'unidade', g: 110 }], 'misto quente sanduiche presunto queijo'),
+  X('esfiha', 'Esfiha de carne', 250, 10, [{ l: 'unidade', g: 70 }], 'esfirra esfiha'),
+  X('romeu', 'Romeu e Julieta (goiabada com queijo minas)', 267, 7.8, [{ l: 'porção (1 fatia de cada)', g: 70 }], 'romeu e julieta goiabada queijo'),
+  X('cafel', 'Café com leite (sem açúcar)', 33, 1.7, [{ l: 'xícara', g: 180 }], 'cafe com leite pingado', true),
+  X('sgoi', 'Suco de goiaba natural sem açúcar', 20, 0.3, [{ l: 'copo', g: 250 }], 'suco goiaba', true),
+  X('sgoia', 'Suco de goiaba natural com açúcar', 40, 0.3, [{ l: 'copo', g: 250 }], 'suco goiaba adocado acucar', true),
+  X('sgoin', 'Néctar de goiaba (caixinha)', 52, 0.2, [{ l: 'copo', g: 250 }], 'suco goiaba caixinha nectar', true),
+  X('brig', 'Brigadeiro', 440, 4, [{ l: 'unidade', g: 20 }], 'brigadeiro doce'),
+  X('pudim', 'Pudim de leite', 260, 6, [{ l: 'fatia', g: 100 }], 'pudim'),
+  X('ddl', 'Doce de leite', 315, 6.5, [{ l: 'colher de sopa', g: 20 }], 'doce de leite'),
+  X('sorv', 'Sorvete de massa', 200, 3.5, [{ l: 'bola', g: 60 }], 'sorvete'),
+  X('acucar', 'Açúcar para adoçar', 387, 0, [{ l: 'colher de chá', g: 5 }], 'acucar adocar')
 ];
 
 const BEBIDAS = (taco.cats as string[]).findIndex(c => c.startsWith('Bebidas'));
@@ -54,8 +104,9 @@ export const FOODS: Food[] = (taco.foods as [number, string, number, number, num
 }).concat(EXTRAS);
 
 export const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const searchText = new Map(FOODS.map(f => [f.id, norm(f.name.replace(/,/g, ' ') + ' ' + (ALIAS[+f.id.slice(1)] || ''))]));
-const aliasText = new Map(FOODS.filter(f => f.src === 'taco' && ALIAS[+f.id.slice(1)]).map(f => [f.id, norm(ALIAS[+f.id.slice(1)])]));
+const aliasOf = (f: Food) => (f.src === 'taco' ? ALIAS[+f.id.slice(1)] : f.alias) || '';
+const searchText = new Map(FOODS.map(f => [f.id, norm(f.name.replace(/,/g, ' ') + ' ' + aliasOf(f))]));
+const aliasText = new Map(FOODS.filter(f => aliasOf(f)).map(f => [f.id, norm(aliasOf(f))]));
 
 /** Busca por todas as palavras; aparece primeiro o que você mais usa, depois o nome mais curto. */
 export function searchFoods(q: string, all: Food[], uses: Record<string, number> = {}, limit = 8): Food[] {
@@ -110,7 +161,8 @@ export const COMBOS: { label: string; parts: [string, number, number][] }[] = [
   { label: '2 ovos cozidos', parts: [['t488', 2, 1]] },
   { label: 'Iogurte + 2 colheres de granola', parts: [['t448', 1, 1], ['x-gran', 2, 1]] },
   { label: '1 scoop de whey com água', parts: [['x-whey', 1, 1]] },
-  { label: 'Meio pão francês com requeijão', parts: [['t53', 0.5, 1], ['x-req', 0.5, 1]] }
+  { label: 'Meio pão francês com requeijão', parts: [['t53', 0.5, 1], ['x-req', 0.5, 1]] },
+  { label: 'Romeu e Julieta (1 fatia de cada)', parts: [['x-romeu', 1, 1]] }
 ];
 
 // ---------- metas

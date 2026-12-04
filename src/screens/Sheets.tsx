@@ -5,9 +5,11 @@ import { loadTxt } from '../domain/progression';
 import { currentLoad, haveEq, libEntry, weekSwaps, type BlockEntry } from '../domain/workout';
 import { DIAS_LONGO, shortDate } from '../domain/dates';
 import { weekIndex } from '../domain/schedule';
-import { exportAll, importAll } from '../db';
+import { del, exportAll, importAll } from '../db';
 import { clearErrors, isStandalone, persistStorage, readErrors } from '../device';
-import { IClose, ISearch, IShare } from '../ui/Icons';
+import { IBell, ICal, IChevron, IClose, ICloud, IComida, IData, ISearch, IShare, ITarget, ITrash, ITreino } from '../ui/Icons';
+import { useSync } from '../sync';
+import { MyFoodForm } from './Comida';
 import Backup from './Backup';
 import Lembretes from './Lembretes';
 
@@ -148,6 +150,8 @@ export function LibSheet({ swap }: { swap: boolean }) {
   );
 }
 
+type Sec = 'conta' | 'lembretes' | 'plano' | 'metas' | 'academia' | 'alimentos' | 'dados';
+
 export function CfgSheet() {
   const st = useStore();
   const { settings } = st;
@@ -177,21 +181,55 @@ export function CfgSheet() {
     } catch (e) { st.say('Não deu para restaurar: ' + (e as Error).message); }
   };
 
+  const sync = useSync();
+  const [sec, setSec] = useState<Sec | null>(null);
+  const pushOn = !!localStorage.getItem('push-on');
+  const nEq = EQUIP.filter(([k]) => settings.equip[k]).length;
+  const items: { id: Sec; title: string; sub: string; icon: ReactNode; bg: string }[] = [
+    { id: 'conta', title: 'Backup na nuvem', sub: sync.session ? 'Ligado: seus dados têm cópia na nuvem' : 'Desligado', icon: <ICloud />, bg: '#E6EDFD' },
+    { id: 'lembretes', title: 'Lembretes', sub: pushOn ? 'Ligados' + (settings.remind.train ? ' · treino às ' + settings.remind.trainHour + 'h' : '') : 'Desligados', icon: <IBell />, bg: '#FFE9C7' },
+    { id: 'plano', title: 'Plano de treino', sub: (wi === null ? 'Começa em ' + shortDate(settings.planStart) : 'Semana ' + (wi + 1) + ' de 12') + ' · pesar ' + DIAS_LONGO[settings.weighDay].toLowerCase(), icon: <ICal />, bg: '#E9F8C2' },
+    { id: 'metas', title: 'Metas do dia', sub: settings.kcalGoal.toLocaleString('pt-BR') + ' kcal · ' + st.goals.p + ' g de proteína · ' + (st.goals.water / 1000).toFixed(1).replace('.', ',') + ' L de água', icon: <ITarget />, bg: '#FCE8EE' },
+    { id: 'academia', title: 'Academia e aparelhos', sub: settings.gym === 'grande' ? 'Academia grande · todos os aparelhos' : 'Prédio · ' + pl(nEq, 'aparelho', 'aparelhos'), icon: <ITreino />, bg: '#E6EDFD' },
+    { id: 'alimentos', title: 'Meus alimentos', sub: st.myFoods.length ? pl(st.myFoods.length, 'cadastrado', 'cadastrados') + ' pelo rótulo' : 'Cadastre os que você mais usa', icon: <IComida />, bg: '#E9F8C2' },
+    { id: 'dados', title: 'Seus dados', sub: 'Exportar, restaurar e diagnóstico', icon: <IData />, bg: 'var(--bg)' }
+  ];
+  const cur = items.find(x => x.id === sec);
+  const close = () => { st.setSheet(null); setSec(null); };
+
   return (
-    <SheetFrame title="Ajustes" sub="Plano, academia e seus dados">
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="lbl">Backup na nuvem</div>
-        <Backup />
-      </section>
+    <div className="page" role="dialog" aria-modal="true" aria-label={cur ? cur.title : 'Ajustes'}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48 }}>
+        {cur ? <button onClick={() => setSec(null)} style={{ border: 0, background: 'none', cursor: 'pointer', font: '600 16px Inter, sans-serif', color: 'var(--blue-d)', display: 'flex', alignItems: 'center', gap: 2, padding: '0 8px 0 0', minHeight: 44 }}><IChevron left size={20} />Ajustes</button> : <span />}
+        <span style={{ flex: 1 }} />
+        <button className="x" aria-label="Fechar" onClick={close} style={{ background: '#fff' }}><IClose size={18} /></button>
+      </div>
+      <h1 className="h" style={{ fontSize: 30, fontWeight: 800 }}>{cur ? cur.title : 'Ajustes'}</h1>
 
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="lbl">Lembretes</div>
-        <Lembretes />
-      </section>
+      {!cur && (
+        <div className="card" style={{ padding: '4px 16px', gap: 0 }}>
+          {items.map((x, k) => (
+            <button key={x.id} onClick={() => setSec(x.id)} style={{ border: 0, borderTop: k ? '1px solid var(--line)' : 0, background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', textAlign: 'left', font: 'inherit', color: 'inherit', minHeight: 64 }}>
+              <span style={{ width: 40, height: 40, borderRadius: 12, background: x.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{x.icon}</span>
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>{x.title}</span>
+                <span className="tiny muted" style={{ lineHeight: 1.35 }}>{x.sub}</span>
+              </span>
+              <IChevron size={18} stroke="#A9ADA6" />
+            </button>
+          ))}
+        </div>
+      )}
+      {!cur && <div className="tiny muted" style={{ textAlign: 'center' }}>Dayly · versão {__APP_VERSION__}</div>}
 
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="lbl">Plano</div>
-        <label className="row" style={{ borderTop: 0 }}>
+      {sec === 'conta' && <div className="card">
+                <Backup />
+      </div>}
+      {sec === 'lembretes' && <div className="card">
+                <Lembretes />
+      </div>}
+      {sec === 'plano' && <div className="card">
+                <label className="row" style={{ borderTop: 0 }}>
           <span>Início do plano (semana 1)</span>
           <input type="date" value={settings.planStart} onChange={e => e.target.value && st.setSetting('planStart', e.target.value)} className="field" style={{ width: 160, height: 40 }} />
         </label>
@@ -206,11 +244,9 @@ export function CfgSheet() {
           <span>Bipe no fim do descanso</span>
           <Switch on={settings.sound} />
         </button>
-      </section>
-
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="lbl">Metas do dia</div>
-        <label className="row" style={{ borderTop: 0 }}>
+      </div>}
+      {sec === 'metas' && <div className="card">
+                <label className="row" style={{ borderTop: 0 }}>
           <span>Calorias</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <input type="text" inputMode="numeric" defaultValue={settings.kcalGoal} onBlur={e => { const v = parseInt(e.target.value, 10); if (v >= 1000 && v <= 4000) void st.setSetting('kcalGoal', v); else e.target.value = String(settings.kcalGoal); }} className="field" style={{ width: 90, height: 40, textAlign: 'right' }} />
@@ -220,11 +256,9 @@ export function CfgSheet() {
         <div className="row"><span>Proteína (1,6 g por kg)</span><strong>{st.goals.p} g</strong></div>
         <div className="row"><span>Água (35 ml/kg + 500 ml)</span><strong>{(st.goals.water / 1000).toFixed(1).replace('.', ',')} L</strong></div>
         <div className="tiny muted">Proteína e água seguem o seu último peso ({String(st.kg).replace('.', ',')} kg{st.weights.length ? '' : ', até você se pesar'}). Quando você registra a bioimpedância no Progresso, a meta de calorias é recalculada pela massa magra.</div>
-      </section>
-
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="lbl">Onde você treina</div>
-        <div className="seg">
+      </div>}
+      {sec === 'academia' && <div className="card">
+                <div className="seg">
           {([['predio', 'Prédio'], ['grande', 'Academia grande']] as const).map(([id, l]) => (
             <button key={id} className={settings.gym === id ? 'on' : ''} onClick={() => settings.gym !== id && st.setSetting('gym', id)}>{l}</button>
           ))}
@@ -240,11 +274,10 @@ export function CfgSheet() {
           </div>
         </> : <div className="tiny muted">Na academia grande o app conta com todos os aparelhos e usa os exercícios originais do plano. A lista do prédio fica guardada para quando você voltar.</div>}
         <div className="small" style={{ background: '#E6EDFD', color: 'var(--blue-d)', borderRadius: 14, padding: '10px 12px' }}>{swapsTxt}</div>
-      </section>
-
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="lbl">Seus dados</div>
-        <div className="tiny muted">Tudo fica salvo neste iPhone e funciona sem internet. O arquivo de backup é uma cópia extra, se quiser guardar por fora.</div>
+      </div>}
+      {sec === 'alimentos' && <MeusAlimentos />}
+      {sec === 'dados' && <div className="card">
+                <div className="tiny muted">Tudo fica salvo neste iPhone e funciona sem internet. O arquivo de backup é uma cópia extra, se quiser guardar por fora.</div>
         <div className="grid2">
           <button className="ghost" onClick={doExport}><IShare size={18} />Exportar backup</button>
           <button className="ghost" onClick={() => fileRef.current?.click()}>Restaurar backup</button>
@@ -254,9 +287,7 @@ export function CfgSheet() {
         <button className="row" style={{ background: 'none', border: 0, borderTop: '1px solid var(--line)', cursor: 'pointer', textAlign: 'left' }} onClick={async () => setPersisted(await persistStorage())}>
           <span>Proteger dados contra limpeza do iPhone</span><strong>{persisted === null ? 'Verificar' : persisted ? 'Protegido' : 'Não permitido'}</strong>
         </button>
-      </section>
-
-      <details style={{ flex: 'none' }}>
+              <details style={{ flex: 'none' }}>
         <summary className="lbl" style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>Diagnóstico ({errs.length})</summary>
         <div className="tiny muted" style={{ marginBottom: 6 }}>Versão {__APP_VERSION__}. Se algo der errado, tire um print daqui e me mande.</div>
         {errs.length === 0 ? <div className="tiny muted">Nenhum erro registrado.</div> : (
@@ -266,7 +297,41 @@ export function CfgSheet() {
           </>
         )}
       </details>
-    </SheetFrame>
+      </div>}
+    </div>
+  );
+}
+
+function MeusAlimentos() {
+  const st = useStore();
+  const [adding, setAdding] = useState(st.myFoods.length === 0);
+  const remove = async (id: string, name: string) => { if (confirm('Apagar "' + name + '" dos seus alimentos?')) { await del('foods', id); st.say('Apagado: ' + name); } };
+  return (
+    <>
+      <div className="small muted">Alimentos que você cadastrou pelo rótulo aparecem primeiro na busca da Comida. O app já vem com a tabela TACO e mais de 40 pratos e produtos do dia a dia (pizzas, batata na air fryer, iogurtes, pirão…).</div>
+      {st.myFoods.length > 0 && (
+        <div className="card" style={{ gap: 0, padding: '4px 16px' }}>
+          {st.myFoods.map((f, k) => {
+            const u = f.units[1];
+            return (
+              <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: k ? '1px solid var(--line)' : 0 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600 }}>{f.name}</div>
+                  <div className="tiny muted">{u ? u.l + ' (' + u.g + (f.liquid ? ' ml' : ' g') + '): ' + Math.round((f.k * u.g) / 100) + ' kcal · ' : ''}{f.k} kcal e {String(f.p).replace('.', ',')} g de proteína em 100 {f.liquid ? 'ml' : 'g'}</div>
+                </div>
+                <button className="x" aria-label={'Apagar ' + f.name} onClick={() => void remove(f.id, f.name)}><ITrash size={16} /></button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {adding ? (
+        <div className="card">
+          <div style={{ fontWeight: 700 }}>Cadastrar pelo rótulo</div>
+          <MyFoodForm cta="Salvar" onSaved={() => setAdding(false)} />
+        </div>
+      ) : <button className="btn dark" onClick={() => setAdding(true)}>+ Cadastrar alimento</button>}
+    </>
   );
 }
 

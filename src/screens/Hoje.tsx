@@ -9,6 +9,9 @@ import { useSync } from '../sync';
 import { ICal, IClose, IDrop, IGear, IPlay } from '../ui/Icons';
 import { pillText } from '../domain/cycle';
 import { Bar, WaterRow } from './Comida';
+import { dayBalance, sessionsBurn, workoutBurn } from '../domain/burn';
+
+const n = (v: number) => Math.abs(v).toLocaleString('pt-BR');
 
 export default function Hoje() {
   const st = useStore();
@@ -141,6 +144,9 @@ export default function Hoje() {
         <div>
           <h2 className="h" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{title}</h2>
           <div style={{ fontSize: 14, marginTop: 4, color: '#2E3512' }}>{desc}</div>
+          {st.burn.plan > 0 && <div style={{ fontSize: 13, marginTop: 6, color: '#2E3512', fontWeight: 700 }}>
+            {st.burn.done > 0 ? 'Gastou ≈ ' + st.burn.done + ' de ' + st.burn.plan + ' kcal previstas' : 'Gasto previsto: ≈ ' + st.burn.plan + ' kcal'}
+          </div>}
         </div>
         {(workout.entries.length > 0 || workout.mode === 'livre') && (
           <button className="btn dark" onClick={() => st.setTab('treino')}><IPlay />{cta}</button>
@@ -152,11 +158,8 @@ export default function Hoje() {
 
       <div className="card" style={{ gap: 10 }}>
         <button onClick={() => st.setTab('comida')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, font: 'inherit', color: 'inherit' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%' }}>
-            <div className="lbl">Comeu hoje</div>
-            <div className="small"><strong>{st.eaten.kcal}</strong> <span className="muted">/ {st.goals.kcal} kcal</span></div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, width: '100%' }}>
+          <Balance />
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, width: '100%', borderTop: '1px solid var(--line)', paddingTop: 10 }}>
             <span style={{ fontWeight: 600 }}>Proteína</span>
             <span><strong>{st.eaten.p} g</strong> <span className="muted">/ {st.goals.p} g</span></span>
           </div>
@@ -188,7 +191,90 @@ export default function Hoje() {
           })}
         </div>
         {!beforeStart && <div className="tiny muted">Etapa {etapa(w)} · semana de {shortDate(st.monday)} a {shortDate(addDays(st.monday, 6))}</div>}
+        <WeekList />
       </div>
+    </>
+  );
+}
+
+/** Meta − comeu + treino = saldo. O treino aparece como bônus do resultado, não como "pode comer mais". */
+function Balance() {
+  const st = useStore();
+  const goal = st.goals.kcal, eaten = st.eaten.kcal, burned = st.burn.done;
+  const { balance, over, state } = dayBalance(goal, eaten, burned);
+  const pos = balance >= 0;
+  const scale = Math.max(goal + burned, eaten, 1);
+  const pct = (v: number) => (100 * v) / scale + '%';
+  const msg = eaten === 0 ? 'Nada registrado ainda hoje.'
+    : state === 'ok' ? (burned > 0 ? 'Dentro da meta, e o treino aumentou o seu saldo.' : 'Dentro da meta. Ainda cabem ' + n(goal - eaten) + ' kcal.')
+    : state === 'covered' ? 'Passou ' + n(over) + ' kcal da meta, mas o treino cobriu. Saldo positivo.'
+    : 'Passou ' + n(-balance) + ' kcal, mesmo contando o treino. Sem culpa: um dia não define nada.';
+  const cell = (label: string, value: string, color?: string) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <span className="tiny muted" style={{ fontWeight: 600 }}>{label}</span>
+      <span style={{ fontWeight: 800, fontSize: 17, color, whiteSpace: 'nowrap' }}>{value}</span>
+    </div>
+  );
+  const op = (t: string) => <span className="muted" style={{ fontWeight: 700, fontSize: 15, alignSelf: 'flex-end', paddingBottom: 2 }}>{t}</span>;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+      <div className="lbl">Calorias de hoje</div>
+      <div style={{ display: 'flex', alignItems: 'stretch', gap: 8, justifyContent: 'space-between' }}>
+        {cell('Meta', n(goal))}
+        {op('−')}
+        {cell('Comeu', n(eaten))}
+        {op('+')}
+        {cell('Treino', n(burned), burned ? 'var(--blue-d)' : undefined)}
+        {op('=')}
+        <div style={{ background: pos ? 'var(--dark)' : '#FFE9C7', color: pos ? 'var(--lime)' : '#8A4B00', borderRadius: 12, padding: '4px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: pos ? '#C9CCC4' : '#8A4B00' }}>Saldo</span>
+          <span style={{ fontWeight: 800, fontSize: 17, whiteSpace: 'nowrap' }}>{(pos ? '+' : '−') + n(balance)}</span>
+        </div>
+      </div>
+      <div style={{ position: 'relative', height: 10, borderRadius: 5, background: 'var(--line)', overflow: 'hidden' }} aria-hidden="true">
+        <div style={{ position: 'absolute', left: pct(goal), width: pct(burned), top: 0, bottom: 0, background: '#D4F36B' }} />
+        <div style={{ position: 'absolute', left: 0, width: pct(Math.min(eaten, scale)), top: 0, bottom: 0, borderRadius: 5, background: state === 'over' ? '#E8A33D' : 'var(--blue)', opacity: 0.9 }} />
+        <div style={{ position: 'absolute', left: pct(goal), top: 0, bottom: 0, width: 2, background: 'var(--ink)' }} />
+      </div>
+      <div className="tiny muted">{msg}</div>
+    </div>
+  );
+}
+
+/** "Ver a semana": cada dia com o treino e o gasto (previsto ou feito). */
+function WeekList() {
+  const st = useStore();
+  const [open, setOpen] = useState(() => localStorage.getItem('week-open') === '1');
+  const toggle = () => { localStorage.setItem('week-open', open ? '0' : '1'); setOpen(!open); };
+  if (st.beforeStart) return null;
+  const rows = DIAS_LONGO.map((d, i) => {
+    const date = addDays(st.monday, i), ss = st.ws.days[i], wo = st.weekWorkouts.get(date);
+    const started = hasProgress(wo);
+    const ctx = { ...st.burnCtx, w: wo ? wo.week : st.w };
+    const b = started && wo ? workoutBurn(wo.entries, ctx) : null;
+    const plan = b ? b.plan : sessionsBurn(ss, 'plano', ctx);
+    const skipped = st.ws.resolved.includes(i);
+    const name = wo && wo.mode !== 'plano' ? (wo.mode === 'leve' ? 'Treino leve' : 'Treino livre') : ss.length ? ss.map(k => SNAME[k]).join(' + ') : 'Folga';
+    const status = b ? 'feito · ' + b.done + ' kcal' : skipped ? 'pulado' : !ss.length ? '' : i < st.dayIdx ? 'pendente · ≈ ' + plan + ' kcal' : '≈ ' + plan + ' kcal';
+    return { d, i, name, status, done: !!b, today: i === st.dayIdx, plan: ss.length && !skipped ? plan : 0, got: b ? b.done : 0, pend: !b && !skipped && ss.length > 0 && i < st.dayIdx };
+  });
+  const tPlan = rows.reduce((a, r) => a + r.plan, 0), tGot = rows.reduce((a, r) => a + r.got, 0);
+  return (
+    <>
+      <button onClick={toggle} aria-expanded={open} style={{ border: 0, background: 'var(--bg)', borderRadius: 12, minHeight: 44, font: '600 13px Inter, sans-serif', color: 'var(--ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        {open ? 'Esconder os treinos da semana' : 'Ver os treinos da semana'}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none' }}><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open && <div>
+        {rows.map(r => (
+          <div key={r.d} className="row" style={{ gap: 10, alignItems: 'center', background: r.today ? '#F4FBDD' : undefined, margin: r.today ? '0 -8px' : 0, padding: r.today ? '10px 8px' : undefined, borderRadius: r.today ? 10 : 0 }}>
+            <span style={{ width: 34, fontWeight: 700, fontSize: 13, flex: 'none' }}>{r.d.slice(0, 3)}</span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: r.today ? 700 : 500, color: r.name === 'Folga' ? '#6A6F69' : undefined }}>{r.name}{r.today ? ' · hoje' : ''}</span>
+            <span className="tiny" style={{ flex: 'none', fontWeight: 600, color: r.done ? 'var(--blue-d)' : r.pend ? '#8A4B00' : '#565B55' }}>{r.done ? '✓ ' : ''}{r.status}</span>
+          </div>
+        ))}
+        <div className="tiny muted" style={{ paddingTop: 8 }}>Semana: ≈ {n(tPlan)} kcal previstas nos treinos{tGot ? ' · ' + n(tGot) + ' já gastas' : ''}. Estimativa pelo tempo e intensidade de cada parte, com o seu peso.</div>
+      </div>}
     </>
   );
 }

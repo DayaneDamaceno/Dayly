@@ -20,6 +20,18 @@ describe('comida', () => {
     expect(searchFoods('frango grelhado', FOODS)[0].id).toBe('t410');
     expect(searchFoods('pao frances', FOODS)[0].id).toBe('t53');
     expect(searchFoods('whey', FOODS)[0].id).toBe('x-whey');
+    // nomes do dia a dia
+    const top = (q: string) => searchFoods(q, FOODS)[0].id;
+    expect(top('batata frita air fryer')).toBe('x-bfair');
+    expect(top('batata congelada air')).toBe('x-bfcong');
+    expect(top('nescau')).toBe('t491');
+    expect(top('sucrilhos')).toBe('t26');
+    expect(top('pizza calabresa')).toBe('x-pzcal');
+    expect(top('iogurte garrafa zero')).toBe('x-ioggarz');
+    expect(top('romeu')).toBe('x-romeu');
+    expect(top('frango cozido')).toBe('t408');
+    expect(top('acem')).toBe('t328');
+    expect(searchFoods('pirao', FOODS).map(f => f.id)).toEqual(expect.arrayContaining(['x-piraog', 'x-piraoc']));
     expect(searchFoods('feijão', FOODS)[0].name).toMatch(/^Feijão/);
   });
   it('o que mais usa sobe', () => {

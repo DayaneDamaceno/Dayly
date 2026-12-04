@@ -242,7 +242,7 @@ export default function Treino() {
       <div style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
           <div className="lbl">{header}{entries.length ? ' · ' + (i + 1) + ' de ' + entries.length : ''}</div>
-          {totalSets > 0 && <div className="small muted" style={{ fontWeight: 600, flex: 'none' }}>{doneSets}/{totalSets} séries</div>}
+          {entries.length > 0 && <div className="small muted" style={{ fontWeight: 600, flex: 'none' }}>{totalSets > 0 ? doneSets + '/' + totalSets + ' séries · ' : ''}{st.burn.done > 0 ? st.burn.done + ' de ≈' + st.burn.plan : '≈ ' + st.burn.plan} kcal</div>}
         </div>
         {entries.length > 0 && <div style={{ display: 'flex', gap: 4 }}>
           {entries.map((x, k) => {
@@ -324,7 +324,8 @@ function Summary() {
   const { workout } = st;
   const sets = workout.entries.reduce((a, x) => a + (x.kind === 'block' ? x.done.filter(Boolean).length : 0), 0);
   const exN = workout.entries.filter(x => x.kind === 'block' && x.done.some(Boolean)).length;
-  const cardio = workout.entries.filter(x => x.kind === 'cardio' && x.done).length;
+  const cardioMin = Math.round(workout.entries.reduce((a, x) => a + (x.kind === 'cardio' && x.done ? (x.sec || 0) : 0), 0) / 60);
+  const cardioN = workout.entries.filter(x => x.kind === 'cardio' && x.done).length;
   const total = workout.entries.length;
   const doneAll = workout.entries.filter(entryDone).length;
   const title = doneAll === 0 ? 'Treino encerrado' : doneAll >= total ? 'Dia completo!' : doneAll >= total / 2 ? 'Mais da metade feita.' : 'Fez um pouco. Conta!';
@@ -334,8 +335,8 @@ function Summary() {
         <div className="lbl">Treino encerrado</div>
         <h1 className="h" style={{ fontSize: 32, fontWeight: 800, marginTop: 4 }}>{title}</h1>
       </div>
-      <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
-        {[['Exercícios', exN], ['Séries', sets], ['Cardio', cardio]].map(([l, v]) => (
+      <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
+        {[['Exercícios', exN], ['Séries', sets], ['Cardio', cardioMin ? cardioMin + ' min' : cardioN ? cardioN + ' feito' + (cardioN > 1 ? 's' : '') : '—'], ['Gasto estimado', '≈ ' + st.burn.done + ' kcal']].map(([l, v]) => (
           <div key={l as string} style={{ background: 'var(--bg)', borderRadius: 14, padding: 12 }}>
             <div className="tiny muted" style={{ fontWeight: 600 }}>{l}</div>
             <div className="h" style={{ fontSize: 26, fontWeight: 800 }}>{v}</div>

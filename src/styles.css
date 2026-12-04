@@ -44,7 +44,7 @@ a { color: var(--blue); }
 .tab { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 11px Inter, sans-serif; cursor: pointer; min-width: 56px; min-height: 48px; justify-content: center; color: #6A6F69; }
 .tab.on { color: var(--blue); }
 
-.floating { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 84px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; z-index: 5; }
+.floating { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 84px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; z-index: 12; }
 .floating > * { pointer-events: auto; }
 .toast { background: var(--dark); color: #fff; border-radius: 16px; padding: 6px 6px 6px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); min-height: 44px; font-size: 14px; }
 .toast button { border: 0; background: transparent; color: var(--lime); font: 700 14px Inter, sans-serif; cursor: pointer; height: 44px; padding: 0 12px; }
@@ -55,3 +55,7 @@ a { color: var(--blue); }
 .sheet .body { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .grab { width: 40px; height: 5px; border-radius: 3px; background: #D8DBD2; align-self: center; flex: none; }
 .scroll { overflow-x: auto; }
+
+/* Ajustes: tela cheia por cima das abas */
+.page { position: absolute; inset: 0; z-index: 9; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top) + 8px) 18px calc(env(safe-area-inset-bottom) + 40px); display: flex; flex-direction: column; gap: 14px; }
+.page .card > .row:first-child, .page .card > label.row:first-child { border-top: 0; }
