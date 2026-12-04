@@ -45,7 +45,7 @@ export default function Treino() {
   const save = (entriesNext: Entry[], extra?: Partial<Workout>) => st.saveWorkout({ ...workout, entries: entriesNext, ...extra });
   const updEntry = (patch: Partial<Entry>) => { const arr = entries.slice(); arr[i] = { ...arr[i], ...patch } as Entry; return save(arr); };
 
-  const view = useMemo(() => (e && e.kind === 'block' ? blockOf(e, w, settings.equip) : null), [e, w, settings.equip]);
+  const view = useMemo(() => (e && e.kind === 'block' ? blockOf(e, w, st.eq) : null), [e, w, st.eq]);
   const exs = view ? view.exs.map(x => ({ ...x, kgNow: currentLoad(x, loads.get(x.n), w) })) : [];
   const nextR = st.nextReps;
 
@@ -301,7 +301,7 @@ function NextSuggestion() {
   const same = used.filter(li => LIB[li].g === g).length;
   const tryG = same < 2 ? [g, comp[g]] : [comp[g], g];
   let pick = -1;
-  for (const gg of tryG) { pick = LIB.findIndex((x, k) => x.g === gg && !used.includes(k) && !x.cardio && st.settings.equip && x.req.every(r => st.settings.equip[r])); if (pick >= 0) break; }
+  for (const gg of tryG) { pick = LIB.findIndex((x, k) => x.g === gg && !used.includes(k) && !x.cardio && x.req.every(r => st.eq[r])); if (pick >= 0) break; }
   if (pick < 0) return null;
   const p = LIB[pick];
   return (

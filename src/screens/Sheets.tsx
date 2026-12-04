@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { EQUIP, LIB, SNAME, type Group } from '../domain/plan';
 import { loadTxt } from '../domain/progression';
-import { currentLoad, haveEq, libEntry, type BlockEntry } from '../domain/workout';
+import { currentLoad, haveEq, libEntry, weekSwaps, type BlockEntry } from '../domain/workout';
 import { DIAS_LONGO, shortDate } from '../domain/dates';
 import { weekIndex } from '../domain/schedule';
 import { exportAll, importAll } from '../db';
@@ -10,6 +10,8 @@ import { clearErrors, isStandalone, persistStorage, readErrors } from '../device
 import { IClose, ISearch, IShare } from '../ui/Icons';
 import Backup from './Backup';
 import Lembretes from './Lembretes';
+
+const pl = (n: number, s: string, p: string) => n + ' ' + (n === 1 ? s : p);
 
 export function SheetFrame({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   const st = useStore();
@@ -63,7 +65,7 @@ export function LibSheet({ swap }: { swap: boolean }) {
   const [q, setQ] = useState('');
   const [g, setG] = useState<string>(target ? target.g : 'Todos');
   const [sel, setSel] = useState<number | null>(null);
-  const eq = st.settings.equip;
+  const eq = st.eq;
   const { workout } = st;
 
   const items = LIB.map((x, i) => ({ x, i })).filter(o =>
@@ -149,6 +151,8 @@ export function LibSheet({ swap }: { swap: boolean }) {
 export function CfgSheet() {
   const st = useStore();
   const { settings } = st;
+  const swapsN = weekSwaps(st.eq, st.w);
+  const swapsTxt = swapsN ? pl(swapsN, 'exercício', 'exercícios') + ' da semana ' + (st.w + 1) + (swapsN > 1 ? ' são trocados' : ' é trocado') + ' por falta de aparelho.' : 'Todos os exercícios da semana ' + (st.w + 1) + ' dão para fazer aqui.';
   const [errs, setErrs] = useState(readErrors());
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -215,19 +219,27 @@ export function CfgSheet() {
         </label>
         <div className="row"><span>Proteína (1,6 g por kg)</span><strong>{st.goals.p} g</strong></div>
         <div className="row"><span>Água (35 ml/kg + 500 ml)</span><strong>{(st.goals.water / 1000).toFixed(1).replace('.', ',')} L</strong></div>
-        <div className="tiny muted">Proteína e água seguem o seu último peso ({String(st.kg).replace('.', ',')} kg{st.weights.length ? '' : ', até você se pesar'}). As calorias vão ficar automáticas quando a bioimpedância entrar, na fase 4.</div>
+        <div className="tiny muted">Proteína e água seguem o seu último peso ({String(st.kg).replace('.', ',')} kg{st.weights.length ? '' : ', até você se pesar'}). Quando você registra a bioimpedância no Progresso, a meta de calorias é recalculada pela massa magra.</div>
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="lbl">Aparelhos da academia</div>
-        <div className="tiny muted">Marque o que existe. Se faltar algum, o app troca o exercício sozinho por um equivalente.</div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {EQUIP.map(([k, label]) => {
-            const on = !!settings.equip[k];
-            return <button key={k} aria-pressed={on} onClick={() => st.setSetting('equip', { ...settings.equip, [k]: !on })}
-              style={{ height: 40, borderRadius: 999, padding: '0 12px', font: '600 13px Inter, sans-serif', cursor: 'pointer', background: on ? 'var(--blue)' : '#fff', color: on ? '#fff' : '#3C403B', border: '1px solid ' + (on ? 'var(--blue)' : '#D8DBD2') }}>{on ? '✓ ' : ''}{label}</button>;
-          })}
+        <div className="lbl">Onde você treina</div>
+        <div className="seg">
+          {([['predio', 'Prédio'], ['grande', 'Academia grande']] as const).map(([id, l]) => (
+            <button key={id} className={settings.gym === id ? 'on' : ''} onClick={() => settings.gym !== id && st.setSetting('gym', id)}>{l}</button>
+          ))}
         </div>
+        {settings.gym === 'predio' ? <>
+          <div className="tiny muted">Marque o que existe no prédio. Se faltar algum, o app troca o exercício sozinho por um equivalente.</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {EQUIP.map(([k, label]) => {
+              const on = !!settings.equip[k];
+              return <button key={k} aria-pressed={on} onClick={() => st.setSetting('equip', { ...settings.equip, [k]: !on })}
+                style={{ height: 40, borderRadius: 999, padding: '0 12px', font: '600 13px Inter, sans-serif', cursor: 'pointer', background: on ? 'var(--blue)' : '#fff', color: on ? '#fff' : '#3C403B', border: '1px solid ' + (on ? 'var(--blue)' : '#D8DBD2') }}>{on ? '✓ ' : ''}{label}</button>;
+            })}
+          </div>
+        </> : <div className="tiny muted">Na academia grande o app conta com todos os aparelhos e usa os exercícios originais do plano. A lista do prédio fica guardada para quando você voltar.</div>}
+        <div className="small" style={{ background: '#E6EDFD', color: 'var(--blue-d)', borderRadius: 14, padding: '10px 12px' }}>{swapsTxt}</div>
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

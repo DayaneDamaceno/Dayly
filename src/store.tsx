@@ -4,10 +4,10 @@ import { db, del, readSettings, setSetting, type DayFood, type DayWater, type Pe
 import { predict } from './domain/cycle';
 import { FOODS, mealAt, proteinGoal, waterGoal, type Food, type FoodItem, type MealId } from './domain/food';
 import { addDays, dow, mondayOf, todayIso } from './domain/dates';
-import { REPS, type SessionKey } from './domain/plan';
+import { EQUIP, REPS, type SessionKey } from './domain/plan';
 import { defaultWeek, findPending, planFinished, weekIndex, type WeekState } from './domain/schedule';
 import type { CardioRun } from './domain/cardio';
-import { buildEntries, hasProgress, type LoadRec, type Mode, type Workout } from './domain/workout';
+import { buildEntries, hasProgress, type Equip, type LoadRec, type Mode, type Workout } from './domain/workout';
 
 export type Tab = 'hoje' | 'treino' | 'cardio' | 'comida' | 'prog';
 export type Sheet = null | 'day' | 'lib' | 'swap' | 'cfg' | 'food' | 'water' | 'myfood' | 'cycle';
@@ -65,6 +65,8 @@ function useStoreValue() {
 
   // ---------- comida e água
   const kg = weights && weights.length ? weights[weights.length - 1].kg : 60;
+  /** aparelhos valendo agora: na academia grande, tem tudo */
+  const eq = useMemo(() => settings.gym === 'grande' ? Object.fromEntries(EQUIP.map(([k]) => [k, true])) as Equip : settings.equip, [settings.gym, settings.equip]);
   const goals = { kcal: settings.kcalGoal, p: proteinGoal(kg), water: waterGoal(kg) };
   const allFoods: Food[] = useMemo(() => (myFoods || [] as Food[]).concat(FOODS), [myFoods]);
   const meals = dayFood?.meals || {};
@@ -204,7 +206,7 @@ function useStoreValue() {
   const setSymptoms = useCallback(async (list: string[]) => { await db.symptoms.put({ date: today, list, updatedAt: Date.now() }); }, [today]);
 
   return {
-    ready, today, monday, dayIdx, settings, setSetting, w, beforeStart, finishedPlan, ws, weekWorkouts: byDate, doneDays, pending,
+    ready, today, monday, dayIdx, settings, eq, setSetting, w, beforeStart, finishedPlan, ws, weekWorkouts: byDate, doneDays, pending,
     todaySessions, workout, stored, loads, nextReps, weights: weights || [],
     tab, setTab, sheet, setSheet, swapTarget, setSwapTarget, cur, setCur, toast, setToast, say, restEnd, setRestEnd, crun, setCrun,
     saveWorkout, saveWeek, saveLoad, replan, setMode, saveWeight,

@@ -67,6 +67,11 @@ try {
   await shot('09-ajustes');
   await page.evaluate(() => document.querySelector('.sheet .body').scrollTo(0, 99999));
   await shot('09b-backup');
+  await page.evaluate(() => [...document.querySelectorAll('.sheet .lbl')].find(e => e.textContent === 'Onde você treina').scrollIntoView());
+  await shot('09c-academia');
+  await clickText('Academia grande', '.sheet button');
+  await shot('09d-academia-grande');
+  await clickText('Prédio', '.sheet button');
   await clickText('Hack', '.sheet button');
   await page.click('button[aria-label="Fechar"]');
   await clickText('Hoje não rola');

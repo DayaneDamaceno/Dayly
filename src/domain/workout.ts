@@ -95,3 +95,9 @@ export function currentLoad(ex: ExDef, rec: LoadRec | undefined, w: number): num
 export const entryDone = (e: Entry) => (e.kind === 'block' ? e.done.every(Boolean) : e.done);
 export const entryProgress = (e: Entry) => (e.kind === 'block' ? e.done.some(Boolean) : e.done);
 export const hasProgress = (w: Workout | undefined) => !!w && w.entries.some(entryProgress);
+
+/** Quantos exercícios diferentes da semana (A, B e D) o app troca por falta de aparelho. */
+export function weekSwaps(eq: Equip, w: number): number {
+  const keys = new Set((['A', 'B', 'D'] as const).flatMap(k => session(k, w).filter(b => b.t !== 'warm').flatMap(b => b.ex)));
+  return [...keys].filter(k => resolveEx(k, eq).swapped).length;
+}

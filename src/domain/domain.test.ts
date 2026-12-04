@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { nextLoad, loadTxt } from './progression';
 import { EX, run, session, REPS } from './plan';
 import { weekIndex, defaultWeek, findPending, fitLater, doToday, skip } from './schedule';
-import { buildEntries, blockOf, resolveEx, currentLoad } from './workout';
+import { buildEntries, blockOf, resolveEx, currentLoad, weekSwaps } from './workout';
+import { EQUIP } from './plan';
 import { DEFAULT_EQUIP } from './plan';
 
 describe('progressão de carga', () => {
@@ -84,6 +85,11 @@ describe('treino do dia', () => {
     const e = buildEntries(['B'], 'plano', 0);
     const v = blockOf(e[1] as never, 0, DEFAULT_EQUIP);
     expect(v.exs[0].original).toBe('Agachamento hack');
+  });
+  it('academia grande: nada é trocado; no prédio, conta as trocas da semana', () => {
+    const all = Object.fromEntries(EQUIP.map(([k]) => [k, true]));
+    expect(weekSwaps(all, 0)).toBe(0);
+    expect(weekSwaps(DEFAULT_EQUIP, 0)).toBeGreaterThan(0);
   });
   it('carga salva só vale a partir da semana marcada', () => {
     const rec = { name: 'Crucifixo reto', kg: 6, fromWeek: 1, prevKg: 5, updatedAt: 0 };
