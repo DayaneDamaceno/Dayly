@@ -218,6 +218,35 @@ try {
   await clickText('Meus alimentos', '.page button');
   await shot('29-meus-alimentos');
   console.log('meus alimentos:', (await text()).includes('Barra xyz'));
+  // treinos: ver o plano, copiar o B, editar, salvar e fazer hoje
+  await clickText('Ajustes', '.page button');
+  await clickText('Treinos', '.page button');
+  await clickText('Treino B', '.page button');
+  await shot('30-plano-b');
+  console.log('plano B:', (await text()).includes('Treino B · Inferiores'), '| trocas:', ((await text()).match(/No lugar de [^(]+/) || ['(sem)'])[0].trim());
+  await clickText('Corridas', '.page button');
+  await shot('30b-plano-corridas');
+  await clickText('Treino B', '.page button');
+  await clickText('Copiar para Meus treinos', '.page button');
+  await page.click('#rname'); await page.keyboard.press('End');
+  await page.type('#rname', ' - pernas');
+  await page.click('.page button[aria-label="Mais uma série"]');
+  await clickText('+ Exercício', '.page button');
+  await page.type('.page input[aria-label="Buscar exercício"]', 'prancha'); await sleep(200);
+  await clickText('Prancha', '.page button');
+  await page.evaluate(() => document.querySelector('.page').scrollTo(0, 99999));
+  await shot('31-editor');
+  await clickText('Salvar treino', '.page button');
+  await shot('32-meus-treinos');
+  console.log('meus treinos:', ((await text()).match(/Meu treino B - pernas\s*\d+ exercícios · \d+ séries/) || ['(sem)'])[0].replace(/\s+/g, ' '));
+  await clickText('Fazer hoje', '.page button');
+  await sleep(300);
+  console.log('treino seu hoje:', (await text()).toLowerCase().includes('meu treino b - pernas'), '| séries:', ((await text()).match(/\d+\/\d+ séries/) || [''])[0]);
+  await shot('33-treino-meu');
+  await clickText('Hoje', 'nav button');
+  await clickText('Hoje não rola');
+  await shot('34-trocar-dia');
+  console.log('trocar dia mostra:', (await text()).toLowerCase().includes('meus treinos'));
   await page.click('button[aria-label="Fechar"]');
   console.log('SW registrado:', await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())));
 } catch (e) {

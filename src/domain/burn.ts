@@ -31,7 +31,7 @@ export function entryBurn(e: Entry, c: BurnCtx): Burn {
   if (e.lib !== undefined) {
     const l = LIB[e.lib];
     if (l?.cardio) { const p = kcal(5, c.kg, 600); return { plan: p, done: e.done.some(Boolean) ? p : 0 }; }
-    rest = l?.rest ?? 60;
+    rest = e.rest ?? l?.rest ?? 60;
     if (l?.g === 'Mobilidade') met = 2.5;
   } else if (e.s && e.bi !== undefined && (e.s === 'A' || e.s === 'B' || e.s === 'D')) {
     const b = session(e.s, c.w)[e.bi];

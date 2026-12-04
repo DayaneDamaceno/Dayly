@@ -51,9 +51,9 @@ export default function Treino() {
 
   if (workout.finished) return <Summary />;
 
-  const totalSets = entries.reduce((a, x) => a + (x.kind === 'block' ? 3 : 0), 0);
+  const totalSets = entries.reduce((a, x) => a + (x.kind === 'block' ? x.done.length : 0), 0);
   const doneSets = entries.reduce((a, x) => a + (x.kind === 'block' ? x.done.filter(Boolean).length : 0), 0);
-  const header = workout.mode === 'leve' ? 'Treino leve' : workout.mode === 'livre' ? 'Treino livre'
+  const header = workout.mode === 'meu' ? workout.title || 'Meu treino' : workout.mode === 'leve' ? 'Treino leve' : workout.mode === 'livre' ? 'Treino livre'
     : workout.sessions.filter(k => k.length === 1 && k !== 'C').map(k => 'Treino ' + k).join(' + ') || workout.sessions.map(k => SNAME[k]).join(' + ') || 'Treino';
 
   const finish = () => { ensureAudio(); if (settings.sound) chime('end'); st.setRestEnd(null); void save(entries, { finished: true }); };
@@ -95,7 +95,7 @@ export default function Treino() {
       <>
         <div className="card">
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span className="tiny muted" style={{ fontWeight: 700 }}>{be.lib !== undefined ? (be.extra ? 'Extra' : 'Livre') : 'Bloco ' + String((be.bi ?? 0) + 1).padStart(2, '0')}</span>
+            <span className="tiny muted" style={{ fontWeight: 700 }}>{be.lib !== undefined ? (be.extra ? 'Extra' : workout.mode === 'meu' ? 'Seu treino' : 'Livre') : 'Bloco ' + String((be.bi ?? 0) + 1).padStart(2, '0')}</span>
             <span className="pill" style={{ background: ti[1] }}>{ti[0]}</span>
           </div>
           {exs.map((x, k) => {
@@ -125,7 +125,7 @@ export default function Treino() {
           })}
           <div style={{ background: 'var(--bg)', borderRadius: 14, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div className="tiny muted" style={{ fontWeight: 700 }}>FAÇA HOJE</div>
-            <div style={{ fontSize: 16, fontWeight: 700 }}>3 séries · {view.reps}{typeof view.reps === 'number' ? (isBi ? ' reps cada' : ' reps') : ''} · descanso {restTxt(view.rest)}{isBi ? ' depois do par' : ''}</div>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>{be.done.length} {be.done.length === 1 ? 'série' : 'séries'} · {view.reps}{typeof view.reps === 'number' ? (isBi ? ' reps cada' : ' reps') : ''} · descanso {restTxt(view.rest)}{isBi ? ' depois do par' : ''}</div>
             {ti[2] && <div className="small">{ti[2]}</div>}
             <div className="tiny muted">{be.lib === undefined ? 'Semana ' + (w + 1) + ' · etapa ' + etapa(w) + '. Ajuste a carga no − / + se o aparelho for diferente.' : 'Carga inicial sugerida; o app ajusta pela sua resposta.'}</div>
           </div>
@@ -133,9 +133,10 @@ export default function Treino() {
 
         <div className="card" style={{ gap: 4 }}>
           <div className="lbl" style={{ paddingBottom: 6 }}>Séries</div>
-          {[0, 1, 2].map(k => {
+          {be.done.map((_, k) => {
             const txt = exs.map(x => (isBi ? x.n.split(' ')[0] + ' ' : '') + kgShort(x.assist, view.type === 'pir' && x.kgNow > 0 ? roundStep(x.kgNow * pyr[k], x.step) : x.kgNow)).join(' · ');
-            const note = view.type === 'drop' && k === 2 ? 'Drop: no fim, tire ~30% e vá até não conseguir' : view.type === 'pir' ? ['Mais leve para começar', 'Sobe um pouco', 'Carga do dia'][k] : k === 2 ? 'Última: capriche na descida' : isBi ? 'Um exercício atrás do outro' : 'Sobrar 1–2 repetições';
+            const last = k === be.done.length - 1;
+            const note = view.type === 'drop' && last ? 'Drop: no fim, tire ~30% e vá até não conseguir' : view.type === 'pir' ? ['Mais leve para começar', 'Sobe um pouco', 'Carga do dia'][k] : last && k > 0 ? 'Última: capriche na descida' : isBi ? 'Um exercício atrás do outro' : 'Sobrar 1–2 repetições';
             return (
               <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderTop: '1px solid var(--line)' }}>
                 <div style={{ width: 24, fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>{k + 1}</div>

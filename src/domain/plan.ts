@@ -105,6 +105,12 @@ export const LIB: LibEx[] = [
   L('Bike', 'Cardio', [], 0, '', 1, '', 0, 'Pedal leve a moderado.', { cardio: 'bike' })
 ];
 
+// Exercícios do plano (e os substitutos) que ainda não estão na biblioteca entram no fim,
+// para não mudar os índices já salvos nos treinos.
+for (const d of Object.values(EX).flatMap(x => [x, ...(x.subs || [])])) {
+  if (!LIB.some(x => x.n === d.n)) LIB.push({ ...d, subs: undefined, reps: 12, rest: 75 });
+}
+
 export const REPS = [15, 12, 10, 15, 12, 10, 8, 12, 10, 10, 8, 15];
 export const etapa = (w: number) => (w < 4 ? 'Base' : w < 8 ? 'Consolidação' : 'Alvo');
 

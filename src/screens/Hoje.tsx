@@ -33,10 +33,11 @@ export default function Hoje() {
   const doneN = trainDays.filter(i => st.doneDays.has(i)).length;
 
   const started = hasProgress(workout);
-  const modeTitle = workout.mode === 'leve' ? 'Treino leve' : workout.mode === 'livre' ? 'Treino livre' : null;
+  const modeTitle = workout.mode === 'meu' ? workout.title || 'Meu treino' : workout.mode === 'leve' ? 'Treino leve' : workout.mode === 'livre' ? 'Treino livre' : null;
   const title = beforeStart ? 'O plano começa em ' + shortDate(settings.planStart)
     : modeTitle || (workout.sessions.length ? workout.sessions.map(k => SNAME[k]).join(' + ') : 'Hoje é folga');
   const desc = beforeStart ? 'Até lá, dá para fazer um treino livre ou leve.'
+    : workout.mode === 'meu' ? 'Um treino seu · ' + workout.entries.length + (workout.entries.length === 1 ? ' exercício' : ' exercícios')
     : workout.mode === 'leve' ? 'Caminhada 20 min + mobilidade · ~30 min'
     : workout.mode === 'livre' ? 'Você escolhe na hora; o app sugere carga e repetições.'
     : workout.sessions.length ? 'Semana ' + (w + 1) + ' · séries de ' + REPS[w] + (workout.sessions.some(isStrength) && workout.sessions.length > 1 ? ' · ~1h15' : ' · ~50 min')
@@ -250,7 +251,7 @@ function WeekList() {
     const b = started && wo ? workoutBurn(wo.entries, ctx) : null;
     const plan = b ? b.plan : sessionsBurn(ss, 'plano', ctx);
     const skipped = st.ws.resolved.includes(i);
-    const name = wo && wo.mode !== 'plano' ? (wo.mode === 'leve' ? 'Treino leve' : 'Treino livre') : ss.length ? ss.map(k => SNAME[k]).join(' + ') : 'Folga';
+    const name = wo && wo.mode !== 'plano' ? (wo.mode === 'meu' ? wo.title || 'Meu treino' : wo.mode === 'leve' ? 'Treino leve' : 'Treino livre') : ss.length ? ss.map(k => SNAME[k]).join(' + ') : 'Folga';
     const status = b ? 'feito · ' + b.done + ' kcal' : skipped ? 'pulado' : !ss.length ? '' : i < st.dayIdx ? 'pendente · ≈ ' + plan + ' kcal' : '≈ ' + plan + ' kcal';
     return { d, i, name, status, done: !!b, today: i === st.dayIdx, plan: ss.length && !skipped ? plan : 0, got: b ? b.done : 0, pend: !b && !skipped && ss.length > 0 && i < st.dayIdx };
   });

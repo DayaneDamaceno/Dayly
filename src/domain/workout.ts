@@ -1,11 +1,11 @@
 import { EX, LIB, REPS, session, type BlockType, type EquipKey, type ExDef, type SessionKey } from './plan';
 import type { Feel } from './progression';
 
-export type Mode = 'plano' | 'leve' | 'livre';
+export type Mode = 'plano' | 'leve' | 'livre' | 'meu';
 
 export type Entry =
   | { id: string; kind: 'warm'; s: SessionKey; bi: number; warm: 'A' | 'L'; done: boolean }
-  | { id: string; kind: 'block'; s?: SessionKey; bi?: number; lib?: number; extra?: boolean; done: boolean[]; feel: Record<number, Feel>; over: Record<number, number> }
+  | { id: string; kind: 'block'; s?: SessionKey; bi?: number; lib?: number; extra?: boolean; done: boolean[]; feel: Record<number, Feel>; over: Record<number, number>; reps?: number | string; rest?: number }
   | { id: string; kind: 'cardio'; ck: 'run' | 'hiit' | 'free'; key?: SessionKey; label?: string; dur?: number; machine?: 'esteira' | 'bike'; done: boolean; sec?: number };
 
 export type BlockEntry = Extract<Entry, { kind: 'block' }>;
@@ -15,6 +15,8 @@ export interface Workout {
   week: number;
   sessions: SessionKey[];
   mode: Mode;
+  /** nome do treino quando é um dos seus (mode = 'meu') */
+  title?: string;
   entries: Entry[];
   finished: boolean;
   updatedAt: number;
@@ -30,7 +32,7 @@ export function libEntry(li: number, extra: boolean, id: string): BlockEntry {
 }
 
 export function buildEntries(sessions: SessionKey[], mode: Mode, w: number): Entry[] {
-  if (mode === 'livre') return [];
+  if (mode === 'livre' || mode === 'meu') return [];
   if (mode === 'leve') {
     return [
       { id: 'leve-c', kind: 'cardio', ck: 'free', machine: 'esteira', dur: 20, label: 'Caminhada leve', done: false },
@@ -71,7 +73,7 @@ export interface BlockView { type: BlockType; rest: number; reps: number | strin
 export function blockOf(e: BlockEntry, w: number, eq: Equip): BlockView {
   if (e.lib !== undefined) {
     const x = LIB[e.lib];
-    return { type: 'meta', rest: x.rest, reps: x.reps, exs: [applyOver(e, 0, { ...x, swapped: false })] };
+    return { type: 'meta', rest: e.rest ?? x.rest, reps: e.reps ?? x.reps, exs: [applyOver(e, 0, { ...x, swapped: false })] };
   }
   const b = session(e.s as 'A' | 'B' | 'D', w)[e.bi!];
   return { type: b.t, rest: b.rest, reps: REPS[w], exs: b.ex.map((k, i) => applyOver(e, i, resolveEx(k, eq))) };

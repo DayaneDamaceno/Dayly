@@ -7,6 +7,8 @@ import { DIAS_LONGO, shortDate } from '../domain/dates';
 import { weekIndex } from '../domain/schedule';
 import { del, exportAll, importAll } from '../db';
 import { clearErrors, isStandalone, persistStorage, readErrors } from '../device';
+import { TreinosPage } from './Treinos';
+import { routineSummary } from '../domain/routines';
 import { IBell, ICal, IChevron, IClose, ICloud, IComida, IData, ISearch, IShare, ITarget, ITrash, ITreino } from '../ui/Icons';
 import { useSync } from '../sync';
 import { MyFoodForm } from './Comida';
@@ -54,6 +56,16 @@ export function DaySheet() {
           <span className="small muted">{o.desc}</span>
         </button>
       ))}
+      {st.routines.length > 0 && <>
+        <div className="lbl" style={{ paddingTop: 6, flex: 'none' }}>Meus treinos</div>
+        {st.routines.map(r => (
+          <button key={r.id} onClick={async () => { await st.startRoutine(r); st.setSheet(null); st.setTab('treino'); }}
+            style={{ textAlign: 'left', border: '2px solid ' + (st.workout.mode === 'meu' && st.workout.title === r.name ? 'var(--blue)' : 'var(--line)'), background: '#fff', borderRadius: 16, padding: 14, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 3, flex: 'none' }}>
+            <span style={{ fontWeight: 700, fontSize: 16 }}>{r.name}</span>
+            <span className="small muted">{routineSummary(r)}</span>
+          </button>
+        ))}
+      </>}
     </SheetFrame>
   );
 }
@@ -150,7 +162,7 @@ export function LibSheet({ swap }: { swap: boolean }) {
   );
 }
 
-type Sec = 'conta' | 'lembretes' | 'plano' | 'metas' | 'academia' | 'alimentos' | 'dados';
+type Sec = 'conta' | 'lembretes' | 'plano' | 'treinos' | 'metas' | 'academia' | 'alimentos' | 'dados';
 
 export function CfgSheet() {
   const st = useStore();
@@ -189,6 +201,7 @@ export function CfgSheet() {
     { id: 'conta', title: 'Backup na nuvem', sub: sync.session ? 'Ligado: seus dados têm cópia na nuvem' : 'Desligado', icon: <ICloud />, bg: '#E6EDFD' },
     { id: 'lembretes', title: 'Lembretes', sub: pushOn ? 'Ligados' + (settings.remind.train ? ' · treino às ' + settings.remind.trainHour + 'h' : '') : 'Desligados', icon: <IBell />, bg: '#FFE9C7' },
     { id: 'plano', title: 'Plano de treino', sub: (wi === null ? 'Começa em ' + shortDate(settings.planStart) : 'Semana ' + (wi + 1) + ' de 12') + ' · pesar ' + DIAS_LONGO[settings.weighDay].toLowerCase(), icon: <ICal />, bg: '#E9F8C2' },
+    { id: 'treinos', title: 'Treinos', sub: 'Plano de 12 semanas' + (st.routines.length ? ' · ' + pl(st.routines.length, 'treino seu', 'treinos seus') : ' · monte os seus'), icon: <ITreino />, bg: '#E9F8C2' },
     { id: 'metas', title: 'Metas do dia', sub: (st.kcal || !settings.kcalAuto ? st.goals.kcal.toLocaleString('pt-BR') + ' kcal · ' : 'Preencha altura e idade · ') + st.goals.p + ' g de proteína · ' + (st.goals.water / 1000).toFixed(1).replace('.', ',') + ' L de água', icon: <ITarget />, bg: '#FCE8EE' },
     { id: 'academia', title: 'Academia e aparelhos', sub: settings.gym === 'grande' ? 'Academia grande · todos os aparelhos' : 'Prédio · ' + pl(nEq, 'aparelho', 'aparelhos'), icon: <ITreino />, bg: '#E6EDFD' },
     { id: 'alimentos', title: 'Meus alimentos', sub: st.myFoods.length ? pl(st.myFoods.length, 'cadastrado', 'cadastrados') + ' pelo rótulo' : 'Cadastre os que você mais usa', icon: <IComida />, bg: '#E9F8C2' },
@@ -308,6 +321,7 @@ export function CfgSheet() {
         <div className="small" style={{ background: '#E6EDFD', color: 'var(--blue-d)', borderRadius: 14, padding: '10px 12px' }}>{swapsTxt}</div>
       </div>}
       {sec === 'alimentos' && <MeusAlimentos />}
+      {sec === 'treinos' && <TreinosPage />}
       {sec === 'dados' && <div className="card">
                 <div className="tiny muted">Tudo fica salvo neste iPhone e funciona sem internet. O arquivo de backup é uma cópia extra, se quiser guardar por fora.</div>
         <div className="grid2">

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { LoadRec, Workout, Equip } from './domain/workout';
+import type { Routine } from './domain/routines';
 import type { WeekState } from './domain/schedule';
 import { DEFAULT_EQUIP } from './domain/plan';
 import type { Food, FoodItem, MealId } from './domain/food';
@@ -34,14 +35,16 @@ export const db = new Dexie('dayly') as Dexie & {
   periods: EntityTable<PeriodRec, 'start'>;
   measures: EntityTable<Measure, 'id'>;
   symptoms: EntityTable<Symptoms, 'date'>;
+  routines: EntityTable<Routine, 'id'>;
 };
 db.version(1).stores({ kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date' });
 db.version(2).stores({ tombs: 'id' });
 db.version(3).stores({ food: 'date', water: 'date', favs: 'id', foods: 'id' });
 db.version(4).stores({ periods: 'start', measures: 'id', symptoms: 'date' });
+db.version(5).stores({ routines: 'id' });
 
 /** Tabelas que vão para o backup e o nome da chave de cada uma. */
-export const SYNCED = { kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date', food: 'date', water: 'date', favs: 'id', foods: 'id', periods: 'start', measures: 'id', symptoms: 'date' } as const;
+export const SYNCED = { kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date', food: 'date', water: 'date', favs: 'id', foods: 'id', periods: 'start', measures: 'id', symptoms: 'date', routines: 'id' } as const;
 export type SyncedTable = keyof typeof SYNCED;
 
 /** Apaga um registro deixando a marca para o backup. */

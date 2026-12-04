@@ -9,6 +9,7 @@ import { defaultWeek, findPending, planFinished, weekIndex, type WeekState } fro
 import type { CardioRun } from './domain/cardio';
 import { workoutBurn, type BurnCtx } from './domain/burn';
 import { kcalCalc } from './domain/progress';
+import { routineEntries, type Routine } from './domain/routines';
 import { buildEntries, hasProgress, type Equip, type LoadRec, type Mode, type Workout } from './domain/workout';
 
 export type Tab = 'hoje' | 'treino' | 'cardio' | 'comida' | 'prog';
@@ -44,6 +45,7 @@ function useStoreValue() {
   const myFoods = useLiveQuery(() => db.foods.toArray(), []);
   const periodsArr = useLiveQuery(() => db.periods.toArray(), []);
   const measures = useLiveQuery(() => db.measures.toArray(), []);
+  const routines = useLiveQuery(() => db.routines.toArray(), []);
   const symptoms = useLiveQuery(async () => (await db.symptoms.get(today))?.list || [], [today]);
   const ready = kv !== undefined && weekWorkouts !== undefined && loadsArr !== undefined && weights !== undefined && dayFood !== undefined && periodsArr !== undefined;
 
@@ -146,6 +148,16 @@ function useStoreValue() {
     });
   }, [stored, todaySessions, saveWorkout, today, w, say]);
 
+  /** Hoje: um treino seu no lugar do planejado (dá para desfazer). */
+  const startRoutine = useCallback(async (r: Routine) => {
+    const prev = stored ? { ...stored } : null;
+    await saveWorkout({ date: today, week: w, sessions: todaySessions, mode: 'meu', title: r.name, entries: routineEntries(r), finished: false, updatedAt: 0 });
+    setCur(0); setRestEnd(null);
+    say('Treino de hoje: ' + r.name, async () => {
+      if (prev) await db.workouts.put({ ...prev, updatedAt: Date.now() }); else await del('workouts', today);
+    });
+  }, [stored, todaySessions, saveWorkout, today, w, say]);
+
   const saveWeight = useCallback(async (kg: number) => {
     await db.weights.put({ date: today, kg, updatedAt: Date.now() });
     say('Peso salvo: ' + String(kg).replace('.', ',') + ' kg', () => del('weights', today));
@@ -218,10 +230,11 @@ function useStoreValue() {
     ready, today, monday, dayIdx, settings, eq, setSetting, w, beforeStart, finishedPlan, ws, weekWorkouts: byDate, doneDays, pending,
     todaySessions, workout, stored, loads, nextReps, weights: weights || [],
     tab, setTab, sheet, setSheet, swapTarget, setSwapTarget, cur, setCur, toast, setToast, say, restEnd, setRestEnd, crun, setCrun,
-    saveWorkout, saveWeek, saveLoad, replan, setMode, saveWeight,
+    saveWorkout, saveWeek, saveLoad, replan, setMode, startRoutine, saveWeight,
     yesterday, meals, yMeals: yFood?.meals || {}, eaten, goals, kg, kcal, age, burnCtx, burn, water7: water7 || [], waterToday, waterMl, favs: favs || [], myFoods: myFoods || [], allFoods,
     addFood, removeFood, setMealDone, addWater, removeWater, mealId, setMealId, foodPick, setFoodPick,
-    periods, cycle, editPeriods, measures: measures || [], symptoms: symptoms || [], setSymptoms
+    periods, cycle, editPeriods, measures: measures || [], symptoms: symptoms || [], setSymptoms,
+    routines: (routines || []).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
   };
 }
 
