@@ -28,7 +28,7 @@ export default function App() {
       if (!a) return;
       if (a === 'agua') { st.setTab('hoje'); st.setSheet('water'); }
       else if (a === 'ciclo') st.setSheet('cycle');
-      else if (a === 'treino' || a === 'prog' || a === 'hoje') { st.setTab(a); st.setSheet(null); }
+      else if (a === 'treino' || a === 'prog' || a === 'hoje' || a === 'cardio') { st.setTab(a); st.setSheet(null); }
     };
     const q = new URLSearchParams(location.search).get('abrir');
     if (q) { open(q); history.replaceState(null, '', '/'); }

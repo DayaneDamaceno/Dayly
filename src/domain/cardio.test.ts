@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askCalibration, calibrate, cardioBlocks, elapsedOf, kcalUntil, position, totalSec } from './cardio';
+import { announce, askCalibration, calibrate, cardioBlocks, cardioPushes, durWords, elapsedOf, kcalUntil, position, totalSec } from './cardio';
 
 describe('cardio guiado', () => {
   it('corrida 1 da semana 1: 5 min + 7×(30 s + 90 s) + 5 min = 24 min', () => {
@@ -47,5 +47,29 @@ describe('cardio: relógio e calibração', () => {
     expect(calibrate(7.5, 'facil')).toBe(7.8);
     expect(calibrate(7.5, 'pesado')).toBe(7.2);
     expect(calibrate(9.9, 'facil')).toBe(10);
+  });
+});
+
+describe('avisos do cardio', () => {
+  it('caminhada do treino leve não tem corrida', () => {
+    const b = cardioBlocks({ ck: 'free', dur: 20, leve: true }, 'esteira', 0, 5, 7.5);
+    expect(b.some(x => x.zone === 3)).toBe(false);
+    expect(totalSec(b)).toBe(20 * 60);
+    expect(b.map(x => x.title)).toContain('Caminhada mais rápida');
+  });
+  it('a voz fala o bloco, a velocidade e o tempo', () => {
+    const b = cardioBlocks({ ck: 'run', key: 'R1' }, 'esteira', 0, 5, 7.5);
+    expect(announce(b[1])).toBe('Agora: Corrida. 7,5 quilômetros por hora. fala com dificuldade. 30 segundos.');
+    expect(durWords(90)).toBe('1 minuto e meio');
+    expect(durWords(300)).toBe('5 minutos');
+  });
+  it('agenda uma notificação por troca, a partir de agora', () => {
+    const b = cardioBlocks({ ck: 'free', dur: 20, leve: true }, 'esteira', 0, 5, 7.5);
+    const p = cardioPushes(b, 0, 1_000_000);
+    expect(p).toHaveLength(b.length); // trocas (sem o 1º bloco) + fim
+    expect(p[0]).toMatchObject({ at: 1_000_000 + b[0].sec * 1000, tag: 'cardio-1' });
+    expect(p[p.length - 1].tag).toBe('cardio-fim');
+    // já no meio: só o que falta
+    expect(cardioPushes(b, b[0].sec + 10, 0)).toHaveLength(b.length - 1);
   });
 });

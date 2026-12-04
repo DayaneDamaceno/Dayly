@@ -2,7 +2,8 @@ import { HIIT, hiitRounds, run } from './plan';
 
 export type CardioKind = 'run' | 'hiit' | 'free';
 export type Machine = 'esteira' | 'bike';
-export interface CardioSel { ck: CardioKind; key?: 'R1' | 'R2' | 'R3' | 'C'; dur?: number }
+/** leve: do treino leve (cólica, cansaço) — só caminhada, sem corrida. */
+export interface CardioSel { ck: CardioKind; key?: 'R1' | 'R2' | 'R3' | 'C'; dur?: number; leve?: boolean }
 
 export interface Block {
   title: string;
@@ -47,6 +48,14 @@ export function cardioBlocks(sel: CardioSel, machine: Machine, w: number, z1: nu
   }
   const dur = sel.dur || 20, warm = dur < 20 ? 3 : 5, cool = dur < 20 ? 2 : 5;
   const n = Math.max(1, Math.round((dur - warm - cool) / 5));
+  if (sel.leve) {
+    // treino leve: alterna caminhada tranquila e um pouco mais rápida, nunca corrida
+    const fast: Block = { title: bike ? 'Pedal um pouco mais firme' : 'Caminhada mais rápida', target: bike ? 'Carga 3–4 · ainda conversa' : dec1(Math.min(z1 + 0.5, 6)) + ' km/h · ainda conversa', sec: 120, zone: 2, met: bike ? 4.5 : 4, color: '#9DBBF5' };
+    const out = [Z1('Aquecimento · caminhada leve', warm * 60)];
+    for (let i = 0; i < n; i++) { out.push({ ...fast }); out.push(Z1(bike ? 'Pedal leve' : 'Caminhada leve', 180)); }
+    out.push(Z1('Desaquecer', cool * 60));
+    return out;
+  }
   const M: Block = { title: bike ? 'Ritmo médio' : 'Andar rápido', target: bike ? 'Carga 4 · 80 rpm' : dec1(Math.min(z1 + 0.7, z3 - 1)) + ' km/h', sec: 180, zone: 2, met: bike ? 5.5 : 4.3, color: '#9DBBF5' };
   const out = [Z1('Aquecimento', warm * 60)];
   for (let i = 0; i < n; i++) { out.push(Z3(undefined, 120)); out.push({ ...M }); }
@@ -76,6 +85,33 @@ export function kcalUntil(blocks: Block[], t: number, kg: number) {
     start += b.sec;
   }
   return Math.round(acc);
+}
+
+/** Duração falada: "2 minutos", "30 segundos", "1 minuto e meio". */
+export function durWords(s: number) {
+  if (s < 60) return s + ' segundos';
+  const m = Math.floor(s / 60), r = s % 60;
+  const mm = m === 1 ? '1 minuto' : m + ' minutos';
+  return r === 0 ? mm : r === 30 ? mm + ' e meio' : mm + ' e ' + r + ' segundos';
+}
+
+/** O que a voz fala na troca de bloco: "Agora: corrida. 7,5 quilômetros por hora. 2 minutos." */
+export function announce(b: Block) {
+  const title = b.title.replace(/ · Z\d$/, '').replace(/ · /g, ', ');
+  const target = b.target.replace(/km\/h/g, 'quilômetros por hora').replace(/ · /g, '. ');
+  return 'Agora: ' + title + '. ' + target + '. ' + durWords(b.sec) + '.';
+}
+
+/** Avisos por notificação para cada troca (servem com a tela bloqueada). t = segundo atual; now = relógio. */
+export function cardioPushes(blocks: Block[], t: number, now: number) {
+  const out: { at: number; title: string; body: string; tag: string }[] = [];
+  let start = 0;
+  blocks.forEach((b, i) => {
+    if (start > t) out.push({ at: now + (start - t) * 1000, title: 'Agora: ' + b.title.replace(/ · Z\d$/, ''), body: b.target + ' · ' + durWords(b.sec), tag: 'cardio-' + i });
+    start += b.sec;
+  });
+  if (start > t) out.push({ at: now + (start - t) * 1000, title: 'Cardio concluído! 🎉', body: 'Abra o app para marcar como feito.', tag: 'cardio-fim' });
+  return out;
 }
 
 export const fmt = (s: number) => Math.floor(s / 60) + ':' + String(Math.max(0, s % 60)).padStart(2, '0');

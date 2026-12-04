@@ -12,7 +12,7 @@ const kcal = (met: number, kg: number, sec: number) => (met * kg * sec) / 3600;
 const WARM_MIN = { A: 5, L: 8 };
 
 function cardioSel(e: Extract<Entry, { kind: 'cardio' }>): CardioSel {
-  return e.ck === 'run' ? { ck: 'run', key: e.key as CardioSel['key'] } : e.ck === 'hiit' ? { ck: 'hiit', key: 'C' } : { ck: 'free', dur: e.dur || 20 };
+  return e.ck === 'run' ? { ck: 'run', key: e.key as CardioSel['key'] } : e.ck === 'hiit' ? { ck: 'hiit', key: 'C' } : { ck: 'free', dur: e.dur || 20, leve: e.leve };
 }
 
 /** Gasto previsto de uma parte do treino e quanto já foi feito. */

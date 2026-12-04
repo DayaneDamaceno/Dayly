@@ -55,6 +55,10 @@ export default {
       if (!b || !validSub(b.subscription)) return json({ error: 'inscrição inválida' }, 400);
       return json(await box.sync(b.subscription, clean(b.items)));
     }
+    if (req.method === 'POST' && action === 'cardio') {
+      const b = (await req.json().catch(() => null)) as { items?: unknown } | null;
+      return json(await box.cardio(clean(b?.items)));
+    }
     if (req.method === 'POST' && action === 'test') return json(await box.test());
     if (req.method === 'POST' && action === 'off') { await box.off(); return json({ ok: true }); }
     return json({ error: 'não encontrado' }, 404);
@@ -69,8 +73,17 @@ export class PushBox extends DurableObject<Env> {
     const now = Date.now();
     const future = items.filter(i => i.at > now - 60_000).sort((a, b) => a.at - b.at);
     await this.ctx.storage.put({ sub, items: future });
-    await this.schedule(future);
+    await this.schedule();
     return { ok: true, scheduled: future.length, next: future[0]?.at ?? null };
+  }
+
+  /** Avisos do cardio em andamento: lista própria, para não apagar os lembretes. */
+  async cardio(items: Item[]) {
+    const now = Date.now();
+    const future = items.filter(i => i.at > now - 5_000).slice(0, 120);
+    await this.ctx.storage.put('cardio', future);
+    await this.schedule();
+    return { ok: true, scheduled: future.length };
   }
 
   async test() {
@@ -86,24 +99,36 @@ export class PushBox extends DurableObject<Env> {
     await this.ctx.storage.deleteAlarm();
   }
 
-  private async schedule(items: Item[]) {
-    if (items.length) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, items[0].at));
+  /** Acorda no próximo aviso (lembretes ou cardio). */
+  private async schedule() {
+    const items = (await this.ctx.storage.get<Item[]>('items')) || [];
+    const cardio = (await this.ctx.storage.get<Item[]>('cardio')) || [];
+    const next = Math.min(...items.map(i => i.at), ...cardio.map(i => i.at));
+    if (Number.isFinite(next)) await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, next));
     else await this.ctx.storage.deleteAlarm();
   }
 
   async alarm() {
     const sub = await this.ctx.storage.get<PushSub>('sub');
     const items = (await this.ctx.storage.get<Item[]>('items')) || [];
+    const cardio = (await this.ctx.storage.get<Item[]>('cardio')) || [];
     if (!sub) return;
     const now = Date.now();
+    // lembretes podem sair até 30 s antes; aviso do cardio tem que ser na hora
     const due = items.filter(i => i.at <= now + 30_000), rest = items.filter(i => i.at > now + 30_000);
+    const cDue = cardio.filter(i => i.at <= now + 1_000), cRest = cardio.filter(i => i.at > now + 1_000);
     const jwk = await this.jwk();
     for (const i of due) {
       if (now - i.at > 2 * 3600_000) continue; // passou muito da hora: não manda lembrete velho
       const status = await sendPush(sub, { title: i.title, body: i.body, tag: i.tag }, jwk, this.env.PUSH_SUBJECT);
       if (status === 404 || status === 410) { await this.off(); return; }
     }
-    await this.ctx.storage.put('items', rest);
-    await this.schedule(rest);
+    for (const i of cDue) {
+      if (now - i.at > 60_000) continue; // aviso de troca atrasado não serve mais
+      const status = await sendPush(sub, { title: i.title, body: i.body, tag: i.tag }, jwk, this.env.PUSH_SUBJECT, 60, 'high');
+      if (status === 404 || status === 410) { await this.off(); return; }
+    }
+    await this.ctx.storage.put({ items: rest, cardio: cRest });
+    await this.schedule();
   }
 }

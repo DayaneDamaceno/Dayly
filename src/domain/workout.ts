@@ -6,7 +6,7 @@ export type Mode = 'plano' | 'leve' | 'livre' | 'meu';
 export type Entry =
   | { id: string; kind: 'warm'; s: SessionKey; bi: number; warm: 'A' | 'L'; done: boolean }
   | { id: string; kind: 'block'; s?: SessionKey; bi?: number; lib?: number; extra?: boolean; done: boolean[]; feel: Record<number, Feel>; over: Record<number, number>; reps?: number | string; rest?: number }
-  | { id: string; kind: 'cardio'; ck: 'run' | 'hiit' | 'free'; key?: SessionKey; label?: string; dur?: number; machine?: 'esteira' | 'bike'; done: boolean; sec?: number };
+  | { id: string; kind: 'cardio'; ck: 'run' | 'hiit' | 'free'; key?: SessionKey; label?: string; dur?: number; machine?: 'esteira' | 'bike'; done: boolean; sec?: number; leve?: boolean };
 
 export type BlockEntry = Extract<Entry, { kind: 'block' }>;
 
@@ -35,7 +35,7 @@ export function buildEntries(sessions: SessionKey[], mode: Mode, w: number): Ent
   if (mode === 'livre' || mode === 'meu') return [];
   if (mode === 'leve') {
     return [
-      { id: 'leve-c', kind: 'cardio', ck: 'free', machine: 'esteira', dur: 20, label: 'Caminhada leve', done: false },
+      { id: 'leve-c', kind: 'cardio', ck: 'free', machine: 'esteira', dur: 20, label: 'Caminhada leve', leve: true, done: false },
       ...LEVE.map((n, i) => libEntry(LIB.findIndex(x => x.n === n), false, 'leve-' + i))
     ];
   }

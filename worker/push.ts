@@ -46,11 +46,11 @@ export async function vapidAuth(endpoint: string, jwk: Jwk, subject: string, now
 }
 
 /** Envia. Devolve o status HTTP: 201 ok; 404/410 = inscrição morta (apagar). */
-export async function sendPush(sub: PushSub, payload: unknown, jwk: Jwk, subject: string, ttl = 3600): Promise<number> {
+export async function sendPush(sub: PushSub, payload: unknown, jwk: Jwk, subject: string, ttl = 3600, urgency: 'normal' | 'high' = 'normal'): Promise<number> {
   const body = await encrypt(JSON.stringify(payload), sub);
   const r = await fetch(sub.endpoint, {
     method: 'POST',
-    headers: { Authorization: await vapidAuth(sub.endpoint, jwk, subject), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: 'normal' },
+    headers: { Authorization: await vapidAuth(sub.endpoint, jwk, subject), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: urgency },
     body
   });
   return r.status;

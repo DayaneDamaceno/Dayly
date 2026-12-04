@@ -10,7 +10,8 @@ self.addEventListener('push', event => {
 // Toque na notificação: abre (ou traz para frente) o app na aba certa.
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const tab = { agua: 'agua', peso: 'hoje', treino: 'treino', ciclo: 'ciclo', semana: 'prog' }[event.notification.data && event.notification.data.tag] || 'hoje';
+  const tag = (event.notification.data && event.notification.data.tag) || '';
+  const tab = tag.startsWith('cardio') ? 'cardio' : { agua: 'agua', peso: 'hoje', treino: 'treino', ciclo: 'ciclo', semana: 'prog' }[tag] || 'hoje';
   const url = '/?abrir=' + tab;
   event.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

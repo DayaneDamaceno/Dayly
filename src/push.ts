@@ -47,6 +47,12 @@ export async function disablePush() {
 
 export const testPush = () => api('test');
 
+/** Avisos do cardio em andamento (lista separada dos lembretes; [] cancela). Sem lembretes ligados, não faz nada. */
+export async function syncCardio(items: { at: number; title: string; body: string; tag: string }[]) {
+  if (!localStorage.getItem('push-on')) return null;
+  return api('cardio', { items });
+}
+
 /** Manda a lista só se mudou (ou a cada 6 h, para a janela de 7 dias andar). */
 export async function syncReminders(items: Reminder[]) {
   if (!localStorage.getItem('push-on')) return null;

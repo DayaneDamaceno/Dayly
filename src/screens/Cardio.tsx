@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore, type Store } from '../store';
 import { HIIT, HIIT_VIDEO, RUN_WARM_VIDEO, SNAME, hiitRounds, run } from '../domain/plan';
 import {
-  askCalibration, calibrate, cardioBlocks, elapsedOf, fmt, kcalUntil, position, totalSec,
+  announce, askCalibration, calibrate, cardioBlocks, cardioPushes, elapsedOf, fmt, kcalUntil, position, totalSec,
   type Block, type CardioRun, type CardioSel, type Feel, type Machine
 } from '../domain/cardio';
 import type { Entry } from '../domain/workout';
-import { chime, ensureAudio, keepAwake } from '../device';
+import { chime, ensureAudio, keepAwake, logError, speak } from '../device';
+import { syncCardio } from '../push';
 import { IVideo } from '../ui/Icons';
 
 const dec = (v: number) => v.toFixed(1).replace('.', ',');
@@ -15,7 +16,7 @@ type CardioEntry = Extract<Entry, { kind: 'cardio' }>;
 
 /** Cardio a partir de um item do treino de hoje. */
 function fromEntry(e: CardioEntry, st: Store): CardioRun {
-  const sel: CardioSel = e.ck === 'run' ? { ck: 'run', key: e.key as CardioSel['key'] } : e.ck === 'hiit' ? { ck: 'hiit', key: 'C' } : { ck: 'free', dur: e.dur || 20 };
+  const sel: CardioSel = e.ck === 'run' ? { ck: 'run', key: e.key as CardioSel['key'] } : e.ck === 'hiit' ? { ck: 'hiit', key: 'C' } : { ck: 'free', dur: e.dur || 20, leve: e.leve };
   return { date: st.today, sel, machine: e.machine || st.settings.machine, entryId: e.id, base: 0, startedAt: null, calAt: -1 };
 }
 
@@ -53,6 +54,7 @@ export function useCardioTicker() {
   const st = useStore();
   const [now, setNow] = useState(Date.now());
   const lastIdx = useRef<number | null>(null);
+  const lastTick = useRef(-1);
   const closed = useRef<number | null>(null); // evita marcar duas vezes o mesmo cardio
   const r = st.crun;
   const playing = !!(r && r.startedAt);
@@ -75,10 +77,25 @@ export function useCardioTicker() {
       void markDone(r, st, total).then(() => st.say('Cardio concluído! Ficou marcado no treino de hoje.'));
       return;
     }
-    const idx = position(blocks, t).idx;
-    if (lastIdx.current !== null && idx !== lastIdx.current && st.settings.sound && visible) chime('block');
-    lastIdx.current = idx;
+    const p = position(blocks, t);
+    if (lastIdx.current !== null && p.idx !== lastIdx.current && st.settings.sound && visible) { chime('block'); speak(announce(blocks[p.idx])); }
+    // contagem 3-2-1 antes de trocar (uma vez por segundo)
+    if (st.settings.sound && visible && p.left <= 3 && p.left >= 1 && lastTick.current !== t) { lastTick.current = t; chime('tick'); }
+    lastIdx.current = p.idx;
   }, [now, r, st]);
+
+  // notificações na hora de cada troca: tocam mesmo com a tela bloqueada (precisa dos lembretes ligados)
+  const key = r && r.startedAt ? r.startedAt + '|' + r.base + '|' + JSON.stringify(r.sel) + '|' + r.machine : '';
+  const sent = useRef('');
+  useEffect(() => {
+    if (key === sent.current) return;
+    const had = sent.current !== '';
+    sent.current = key;
+    if (!key) { if (had) syncCardio([]).catch(logError); return; }
+    const blocks = blocksOf(r!, st);
+    syncCardio(cardioPushes(blocks, Math.floor(r!.base), r!.startedAt!)).catch(logError);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   if (!r || !r.startedAt) return null;
   const blocks = blocksOf(r, st), total = totalSec(blocks), t = elapsedOf(r, now, total);
   const p = position(blocks, t);
@@ -128,7 +145,7 @@ export default function Cardio() {
     ensureAudio();
     if (r.startedAt) { st.setCrun({ ...r, base: t, startedAt: null }); void keepAwake(false); return; }
     if (r.done || t >= total) { st.setCrun({ ...r, base: 0, startedAt: Date.now(), calAt: -1, done: false }); if (settings.sound) chime('block'); return; }
-    if (t === 0 && settings.sound) chime('block');
+    if (t === 0 && settings.sound) { chime('block'); speak(announce(cb)); }
     st.setCrun({ ...r, base: t, startedAt: Date.now() });
   };
   const skip = () => {
@@ -166,9 +183,12 @@ export default function Cardio() {
           <div className="lbl">Cardio guiado</div>
           <h1 className="h" style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>Sem relógio, pela fala</h1>
         </div>
-        <button className="chip" style={{ background: '#fff', flex: 'none' }} onClick={() => { ensureAudio(); const on = !settings.sound; void st.setSetting('sound', on); if (on) chime('block'); }}>
-          {settings.sound ? 'Som ligado' : 'Som desligado'}
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 'none' }}>
+          <button className="chip" style={{ background: '#fff' }} onClick={() => { ensureAudio(); const on = !settings.sound; void st.setSetting('sound', on); if (on) chime('block'); }}>
+            {settings.sound ? 'Som ligado' : 'Som desligado'}
+          </button>
+          {settings.sound && <button className="chip" style={{ background: '#fff', height: 36, fontSize: 13 }} onClick={() => { ensureAudio(); chime('block'); speak(announce(nb || cb)); }}>Testar som</button>}
+        </div>
       </div>
 
       {/* em andamento, o cronômetro sobe para o topo (order) */}
