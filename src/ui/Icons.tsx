@@ -23,3 +23,7 @@ export const ISearch = (p: P) => <I {...p}><circle cx="11" cy="11" r="7" /><path
 export const IShare = (p: P) => <I {...p}><path d="M12 3v12M8 7l4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></I>;
 export const IMinus = (p: P) => <I {...p} w={2.4}><path d="M6 12h12" /></I>;
 export const IPlus = (p: P) => <I {...p} w={2.4}><path d="M12 6v12M6 12h12" /></I>;
+export const ITrash = (p: P) => <I {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></I>;
+export const IStar = (p: P) => <I {...p}><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" /></I>;
+export const IRepeat = (p: P) => <I {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></I>;
+export const IDrop = ({ size = 16, fill = '#2F80ED' }: { size?: number; fill?: string }) => <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" /></svg>;

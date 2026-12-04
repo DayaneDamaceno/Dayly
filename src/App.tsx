@@ -4,6 +4,7 @@ import { useStore, type Tab } from './store';
 import Hoje from './screens/Hoje';
 import Treino from './screens/Treino';
 import Cardio, { useCardioTicker } from './screens/Cardio';
+import Comida, { FoodSheet, MyFoodSheet, WaterSheet } from './screens/Comida';
 import { CfgSheet, DaySheet, LibSheet } from './screens/Sheets';
 import { chime, ensureAudio } from './device';
 import { ICardio, IComida, IHome, IProg, ITreino } from './ui/Icons';
@@ -13,7 +14,6 @@ const TABS: [Tab, string, (p: { size?: number }) => ReactNode][] = [
 ];
 
 const SOON: Record<string, [string, string]> = {
-  comida: ['Comida e água', 'Refeições com a tabela TACO, favoritos, "repetir ontem", meta de proteína e água chegam na fase 3.'],
   prog: ['Progresso', 'Gráfico de peso, medidas, bioimpedância, mapa de constância e o ciclo chegam na fase 4. Seus treinos e pesagens já estão sendo guardados desde hoje.']
 };
 
@@ -52,6 +52,7 @@ export default function App() {
         {st.tab === 'hoje' && <Hoje />}
         {st.tab === 'treino' && <Treino />}
         {st.tab === 'cardio' && <Cardio />}
+        {st.tab === 'comida' && <Comida />}
         {SOON[st.tab] && (
           <>
             <div style={{ paddingTop: 8 }}>
@@ -110,6 +111,9 @@ export default function App() {
       {st.sheet === 'lib' && <LibSheet swap={false} />}
       {st.sheet === 'swap' && <LibSheet swap />}
       {st.sheet === 'cfg' && <CfgSheet />}
+      {st.sheet === 'food' && <FoodSheet />}
+      {st.sheet === 'myfood' && <MyFoodSheet />}
+      {st.sheet === 'water' && <WaterSheet />}
     </div>
   );
 }

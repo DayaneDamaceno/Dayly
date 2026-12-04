@@ -7,6 +7,7 @@ import { hasProgress } from '../domain/workout';
 import { isStandalone } from '../device';
 import { useSync } from '../sync';
 import { ICal, IClose, IGear, IPlay } from '../ui/Icons';
+import { Bar, WaterRow } from './Comida';
 
 export default function Hoje() {
   const st = useStore();
@@ -141,6 +142,21 @@ export default function Hoje() {
         <button onClick={() => st.setSheet('day')} style={{ border: 0, background: 'rgba(255,255,255,.45)', borderRadius: 14, font: '600 14px Inter, sans-serif', color: '#2E3512', cursor: 'pointer', minHeight: 44 }}>
           {workout.sessions.length && !beforeStart ? 'Hoje não rola esse treino? Ver opções' : 'Fazer um treino leve ou livre'}
         </button>
+      </div>
+
+      <div className="card" style={{ gap: 10 }}>
+        <button onClick={() => st.setTab('comida')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 8, font: 'inherit', color: 'inherit' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%' }}>
+            <div className="lbl">Comeu hoje</div>
+            <div className="small"><strong>{st.eaten.kcal}</strong> <span className="muted">/ {st.goals.kcal} kcal</span></div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, width: '100%' }}>
+            <span style={{ fontWeight: 600 }}>Proteína</span>
+            <span><strong>{st.eaten.p} g</strong> <span className="muted">/ {st.goals.p} g</span></span>
+          </div>
+          <div style={{ width: '100%' }}><Bar v={st.eaten.p} max={st.goals.p} /></div>
+        </button>
+        <div style={{ borderTop: '1px solid var(--line)', paddingTop: 4 }}><WaterRow /></div>
       </div>
 
       <div className="card">

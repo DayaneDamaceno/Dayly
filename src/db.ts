@@ -2,10 +2,15 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { LoadRec, Workout, Equip } from './domain/workout';
 import type { WeekState } from './domain/schedule';
 import { DEFAULT_EQUIP } from './domain/plan';
+import type { Food, FoodItem, MealId } from './domain/food';
 
 export interface Kv { key: string; value: unknown; updatedAt: number }
 export interface WeekRec extends WeekState { monday: string; updatedAt: number }
 export interface WeightRec { date: string; kg: number; updatedAt: number }
+export interface DayFood { date: string; meals: Partial<Record<MealId, { items: FoodItem[]; done: boolean }>>; updatedAt: number }
+export interface DayWater { date: string; log: { t: string; ml: number }[]; updatedAt: number }
+export interface Fav { id: string; name: string; items: FoodItem[]; updatedAt: number }
+export type MyFood = Food & { updatedAt: number };
 /** Marca de registro apagado, para o backup também apagar. */
 export interface Tomb { id: string; tbl: string; key: string; updatedAt: number }
 
@@ -17,12 +22,17 @@ export const db = new Dexie('dayly') as Dexie & {
   weeks: EntityTable<WeekRec, 'monday'>;
   weights: EntityTable<WeightRec, 'date'>;
   tombs: EntityTable<Tomb, 'id'>;
+  food: EntityTable<DayFood, 'date'>;
+  water: EntityTable<DayWater, 'date'>;
+  favs: EntityTable<Fav, 'id'>;
+  foods: EntityTable<MyFood, 'id'>;
 };
 db.version(1).stores({ kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date' });
 db.version(2).stores({ tombs: 'id' });
+db.version(3).stores({ food: 'date', water: 'date', favs: 'id', foods: 'id' });
 
 /** Tabelas que vão para o backup e o nome da chave de cada uma. */
-export const SYNCED = { kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date' } as const;
+export const SYNCED = { kv: 'key', workouts: 'date', loads: 'name', weeks: 'monday', weights: 'date', food: 'date', water: 'date', favs: 'id', foods: 'id' } as const;
 export type SyncedTable = keyof typeof SYNCED;
 
 /** Apaga um registro deixando a marca para o backup. */
@@ -34,8 +44,8 @@ export async function del(tbl: SyncedTable, key: string) {
 }
 
 /** z1/z3: velocidades da esteira (km/h), calibradas pela fala durante a corrida. */
-export interface Settings { planStart: string; equip: Equip; weighDay: number; sound: boolean; z1: number; z3: number; machine: 'esteira' | 'bike' }
-export const DEFAULT_SETTINGS: Settings = { planStart: '2026-11-30', equip: DEFAULT_EQUIP, weighDay: 3, sound: true, z1: 5, z3: 7.5, machine: 'esteira' };
+export interface Settings { planStart: string; equip: Equip; weighDay: number; sound: boolean; z1: number; z3: number; machine: 'esteira' | 'bike'; kcalGoal: number }
+export const DEFAULT_SETTINGS: Settings = { planStart: '2026-11-30', equip: DEFAULT_EQUIP, weighDay: 3, sound: true, z1: 5, z3: 7.5, machine: 'esteira', kcalGoal: 1500 };
 
 export async function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
   await db.kv.put({ key, value, updatedAt: Date.now() });
@@ -46,22 +56,23 @@ export function readSettings(rows: Kv[] | undefined): Settings {
   return s;
 }
 
+const TABLES = Object.keys(SYNCED) as SyncedTable[];
+
 export async function exportAll() {
-  const [kv, workouts, loads, weeks, weights] = await Promise.all([db.kv.toArray(), db.workouts.toArray(), db.loads.toArray(), db.weeks.toArray(), db.weights.toArray()]);
-  return { app: 'dayly', version: 1, exportedAt: new Date().toISOString(), kv, workouts, loads, weeks, weights };
+  const out: Record<string, unknown> = { app: 'dayly', version: 2, exportedAt: new Date().toISOString() };
+  for (const t of TABLES) out[t] = await db.table(t).toArray();
+  return out;
 }
 
 export async function importAll(data: unknown) {
-  const d = data as Awaited<ReturnType<typeof exportAll>>;
+  const d = data as Record<string, unknown>;
   if (!d || d.app !== 'dayly') throw new Error('Arquivo não é um backup do app.');
   // restaurar conta como alteração nova: vai para o backup também
   const now = Date.now();
-  const touch = <T extends { updatedAt: number }>(rows: T[] | undefined) => (rows || []).map(r => ({ ...r, updatedAt: Math.max(r.updatedAt || 0, now) }));
-  await db.transaction('rw', [db.kv, db.workouts, db.loads, db.weeks, db.weights], async () => {
-    await db.kv.bulkPut(touch(d.kv));
-    await db.workouts.bulkPut(touch(d.workouts));
-    await db.loads.bulkPut(touch(d.loads));
-    await db.weeks.bulkPut(touch(d.weeks));
-    await db.weights.bulkPut(touch(d.weights));
+  await db.transaction('rw', TABLES.map(t => db.table(t)), async () => {
+    for (const t of TABLES) {
+      const rows = d[t] as { updatedAt?: number }[] | undefined;
+      if (rows && rows.length) await db.table(t).bulkPut(rows.map(r => ({ ...r, updatedAt: Math.max(r.updatedAt || 0, now) })));
+    }
   });
 }

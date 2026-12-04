@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { COMBOS, FOODS, MEALS, customFood, makeItem, mealAt, proteinGoal, qtyTxt, searchFoods, waterGoal } from './food';
+
+const byId = (id: string) => FOODS.find(f => f.id === id)!;
+
+describe('comida', () => {
+  it('TACO carregada com valores oficiais', () => {
+    expect(FOODS.length).toBeGreaterThan(590);
+    expect(byId('t3')).toMatchObject({ name: 'Arroz, tipo 1, cozido', k: 128, p: 2.5 });
+    expect(byId('t410')).toMatchObject({ k: 159, p: 32 });
+    expect(byId('t471').liquid).toBe(true);
+    expect(byId('t3').liquid).toBe(false);
+  });
+  it('todo id usado em sugestões e lanches existe', () => {
+    for (const m of MEALS) for (const id of m.sugg) expect(byId(id), id).toBeTruthy();
+    for (const c of COMBOS) for (const [id, , u] of c.parts) expect(byId(id).units[u], id).toBeTruthy();
+  });
+  it('busca pelo nome do dia a dia', () => {
+    expect(searchFoods('arroz branco', FOODS)[0].id).toBe('t3');
+    expect(searchFoods('frango grelhado', FOODS)[0].id).toBe('t410');
+    expect(searchFoods('pao frances', FOODS)[0].id).toBe('t53');
+    expect(searchFoods('whey', FOODS)[0].id).toBe('x-whey');
+    expect(searchFoods('feijão', FOODS)[0].name).toMatch(/^Feijão/);
+  });
+  it('o que mais usa sobe', () => {
+    const top = searchFoods('banana', FOODS, { t178: 5 })[0];
+    expect(top.id).toBe('t178');
+  });
+  it('quantidade em medida caseira', () => {
+    const it1 = makeItem(byId('t3'), 3, 1); // 3 colheres de servir
+    expect(it1).toMatchObject({ g: 135, kcal: 173, p: 3.4 });
+    expect(qtyTxt(it1)).toBe('3 colheres de servir (135 g)');
+    expect(it1.name).toBe('Arroz branco');
+    expect(qtyTxt(makeItem(byId('t53'), 2, 1))).toBe('2 unidades (100 g)');
+    expect(qtyTxt(makeItem(byId('t226'), 2, 1))).toBe('2 meia unidade (300 g)');
+    expect(qtyTxt(makeItem(byId('t3'), 100, 0))).toBe('100 g');
+  });
+  it('metas e refeição pela hora', () => {
+    expect(proteinGoal(60)).toBe(96);
+    expect(waterGoal(60)).toBe(2600);
+    expect(mealAt(7)).toBe('cafe');
+    expect(mealAt(13)).toBe('alm');
+    expect(mealAt(21)).toBe('jan');
+  });
+  it('cadastro pelo rótulo converte para 100 g', () => {
+    const f = customFood('Barra de proteína', 'barra', 45, 180, 15, false);
+    expect(f).toMatchObject({ k: 400, p: 33.3, src: 'meu' });
+    expect(makeItem(f, 1, 1)).toMatchObject({ kcal: 180, p: 15 });
+  });
+});

@@ -199,6 +199,20 @@ export function CfgSheet() {
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="lbl">Metas do dia</div>
+        <label className="row" style={{ borderTop: 0 }}>
+          <span>Calorias</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <input type="text" inputMode="numeric" defaultValue={settings.kcalGoal} onBlur={e => { const v = parseInt(e.target.value, 10); if (v >= 1000 && v <= 4000) void st.setSetting('kcalGoal', v); else e.target.value = String(settings.kcalGoal); }} className="field" style={{ width: 90, height: 40, textAlign: 'right' }} />
+            <span className="small muted">kcal</span>
+          </span>
+        </label>
+        <div className="row"><span>Proteína (1,6 g por kg)</span><strong>{st.goals.p} g</strong></div>
+        <div className="row"><span>Água (35 ml/kg + 500 ml)</span><strong>{(st.goals.water / 1000).toFixed(1).replace('.', ',')} L</strong></div>
+        <div className="tiny muted">Proteína e água seguem o seu último peso ({String(st.kg).replace('.', ',')} kg{st.weights.length ? '' : ', até você se pesar'}). As calorias vão ficar automáticas quando a bioimpedância entrar, na fase 4.</div>
+      </section>
+
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="lbl">Aparelhos da academia</div>
         <div className="tiny muted">Marque o que existe. Se faltar algum, o app troca o exercício sozinho por um equivalente.</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
