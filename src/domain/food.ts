@@ -84,9 +84,12 @@ const EXTRAS: Food[] = [
   X('misto', 'Misto quente', 280, 14, [{ l: 'unidade', g: 110 }], 'misto quente sanduiche presunto queijo'),
   X('esfiha', 'Esfiha de carne', 250, 10, [{ l: 'unidade', g: 70 }], 'esfirra esfiha'),
   X('romeu', 'Romeu e Julieta (goiabada com queijo minas)', 267, 7.8, [{ l: 'porção (1 fatia de cada)', g: 70 }], 'romeu e julieta goiabada queijo'),
-  X('cafel', 'Café com leite (sem açúcar)', 33, 1.7, [{ l: 'xícara', g: 180 }, { l: 'caneca', g: 300 }], 'cafe com leite pingado', true),
+  X('cafes', 'Café sem açúcar', 9, 0.7, [{ l: 'xícara', g: 100 }, { l: 'cafezinho', g: 50 }, { l: 'caneca', g: 240 }], 'cafe preto coado puro sem acucar adocante', true),
+  X('cafel', 'Café com leite sem açúcar', 33, 1.7, [{ l: 'xícara', g: 180 }, { l: 'caneca', g: 300 }], 'cafe com leite pingado sem acucar', true),
+  // café com leite com 1 colher de chá de açúcar (5 g) por xícara de 180 ml
+  X('cafela', 'Café com leite com açúcar', 44, 1.7, [{ l: 'xícara', g: 180 }, { l: 'caneca', g: 300 }], 'cafe com leite pingado adocado acucar', true),
   // café coado com 1 colher de chá de açúcar (5 g) por cafezinho de 50 ml
-  X('cafea', 'Café com açúcar', 47, 0.7, [{ l: 'xícara', g: 100 }, { l: 'cafezinho', g: 50 }, { l: 'caneca', g: 240 }], 'cafe adocado acucar coado', true),
+  X('cafea', 'Café com açúcar', 47, 0.7, [{ l: 'xícara', g: 100 }, { l: 'cafezinho', g: 50 }, { l: 'caneca', g: 240 }], 'cafe preto adocado com acucar coado', true),
   X('sgoi', 'Suco de goiaba natural sem açúcar', 20, 0.3, [{ l: 'copo', g: 250 }], 'suco goiaba', true),
   X('sgoia', 'Suco de goiaba natural com açúcar', 40, 0.3, [{ l: 'copo', g: 250 }], 'suco goiaba adocado acucar', true),
   X('sgoin', 'Néctar de goiaba (caixinha)', 52, 0.2, [{ l: 'copo', g: 250 }], 'suco goiaba caixinha nectar', true),

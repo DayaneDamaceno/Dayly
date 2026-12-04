@@ -85,6 +85,8 @@ describe('porção sugerida', () => {
 
 it('café: xícara, cafezinho e com açúcar', () => {
   const r = searchFoods('cafe', FOODS).map(f => f.id);
-  expect(r).toContain('t471'); expect(r).toContain('x-cafea');
+  for (const id of ['x-cafes', 'x-cafea', 'x-cafel', 'x-cafela']) expect(r).toContain(id);
+  expect(searchFoods('cafe sem acucar', FOODS)[0].id).toBe('x-cafes');
+  expect(searchFoods('cafe com acucar', FOODS)[0].id).toBe('x-cafea');
   expect(FOODS.find(f => f.id === 't471')!.units.map(u => u.l)).toEqual(['ml', 'xícara', 'cafezinho', 'caneca']);
 });
