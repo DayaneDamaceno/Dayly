@@ -6,7 +6,7 @@ export type Mode = 'plano' | 'leve' | 'livre';
 export type Entry =
   | { id: string; kind: 'warm'; s: SessionKey; bi: number; warm: 'A' | 'L'; done: boolean }
   | { id: string; kind: 'block'; s?: SessionKey; bi?: number; lib?: number; extra?: boolean; done: boolean[]; feel: Record<number, Feel>; over: Record<number, number> }
-  | { id: string; kind: 'cardio'; ck: 'run' | 'hiit' | 'free'; key?: SessionKey; label?: string; dur?: number; machine?: 'esteira' | 'bike'; done: boolean };
+  | { id: string; kind: 'cardio'; ck: 'run' | 'hiit' | 'free'; key?: SessionKey; label?: string; dur?: number; machine?: 'esteira' | 'bike'; done: boolean; sec?: number };
 
 export type BlockEntry = Extract<Entry, { kind: 'block' }>;
 

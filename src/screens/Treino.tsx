@@ -4,6 +4,7 @@ import { EQUIP, HIIT, HIIT_VIDEO, LIB, REPS, RUN_WARM_VIDEO, SNAME, WARM, etapa,
 import { bodyweightAdvice, loadTxt, nextLoad, roundStep, type Feel } from '../domain/progression';
 import { blockOf, currentLoad, entryDone, entryProgress, libEntry, type BlockEntry, type Entry, type Workout } from '../domain/workout';
 import { chime, ensureAudio, keepAwake } from '../device';
+import { openCardio } from './Cardio';
 import { IArrow, ICheck, IInfo, IMinus, IPlus, ISwap, IVideo } from '../ui/Icons';
 
 const TYPE = {
@@ -204,14 +205,14 @@ export default function Treino() {
     );
   }
 
-  // ---------- cardio (timer guiado chega na fase 2)
+  // ---------- cardio: o timer guiado fica na aba Cardio
   let cardioUi = null;
   if (e && e.kind === 'cardio') {
     let title = '', descr = '', extra = null as ReactNode, video: string | null = null;
     if (e.ck === 'run' && e.key && e.key[0] === 'R') {
       const r = run(e.key as 'R1' | 'R2' | 'R3', w);
       title = SNAME[e.key] + ' · ' + r.name; descr = r.structure; video = r.video;
-      extra = <div className="small" style={{ color: '#C9CCC4' }}>Sem relógio: <strong style={{ color: '#fff' }}>Z1</strong> = caminhada ~5 km/h, conversa normal. <strong style={{ color: '#fff' }}>Z3</strong> = trote ~7,5 km/h, fala frases curtas com dificuldade.</div>;
+      extra = <div className="small" style={{ color: '#C9CCC4' }}>Sem relógio: <strong style={{ color: '#fff' }}>Z1</strong> = caminhada ~{settings.z1.toFixed(1).replace('.', ',')} km/h, conversa normal. <strong style={{ color: '#fff' }}>Z3</strong> = trote ~{settings.z3.toFixed(1).replace('.', ',')} km/h, fala frases curtas com dificuldade.</div>;
     } else if (e.ck === 'hiit') {
       title = 'Treino C · Abdominal HIIT'; descr = hiitRounds(w) + ' rodadas: 20 s de exercício, 10 s de pausa'; video = HIIT_VIDEO;
       extra = <div className="small" style={{ color: '#C9CCC4' }}>{HIIT.map((h, k) => (k + 1) + '. ' + h).join(' · ')} (2× cada por rodada)</div>;
@@ -228,8 +229,10 @@ export default function Treino() {
           {e.ck === 'run' && <a className="ghost" style={{ background: '#2F3233', color: '#fff' }} href={RUN_WARM_VIDEO} target="_blank" rel="noreferrer">Aquecimento</a>}
           {video && <a className="ghost" style={{ background: '#2F3233', color: '#fff' }} href={video} target="_blank" rel="noreferrer">Vídeo</a>}
         </div>}
-        <div className="tiny" style={{ color: '#C9CCC4' }}>O timer guiado com bipes chega na próxima fase. Por enquanto, siga o vídeo e marque quando terminar.</div>
-        <button className="btn lime" onClick={async () => { ensureAudio(); await updEntry({ done: !e.done }); if (!e.done) goNext(); }}>{e.done ? 'Feito ✓ (desmarcar)' : 'Marcar como feito'}</button>
+        {e.done
+          ? <button className="btn lime" onClick={goNext}>Feito ✓ · ir para o próximo</button>
+          : <button className="btn lime" onClick={() => { ensureAudio(); openCardio(st, e); }}>Abrir o cardio guiado</button>}
+        <button className="ghost" style={{ background: '#2F3233', color: '#fff' }} onClick={async () => { await updEntry({ done: !e.done }); if (!e.done) goNext(); }}>{e.done ? 'Desmarcar' : 'Já fiz, marcar como feito'}</button>
       </div>
     );
   }

@@ -3,6 +3,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useStore, type Tab } from './store';
 import Hoje from './screens/Hoje';
 import Treino from './screens/Treino';
+import Cardio, { useCardioTicker } from './screens/Cardio';
 import { CfgSheet, DaySheet, LibSheet } from './screens/Sheets';
 import { chime, ensureAudio } from './device';
 import { ICardio, IComida, IHome, IProg, ITreino } from './ui/Icons';
@@ -12,7 +13,6 @@ const TABS: [Tab, string, (p: { size?: number }) => ReactNode][] = [
 ];
 
 const SOON: Record<string, [string, string]> = {
-  cardio: ['Cardio guiado', 'O timer da corrida com bipes a cada bloco, a calibração da velocidade pela fala e o abdominal 20/10 chegam na fase 2. Por enquanto, as corridas do plano aparecem dentro do Treino.'],
   comida: ['Comida e água', 'Refeições com a tabela TACO, favoritos, "repetir ontem", meta de proteína e água chegam na fase 3.'],
   prog: ['Progresso', 'Gráfico de peso, medidas, bioimpedância, mapa de constância e o ciclo chegam na fase 4. Seus treinos e pesagens já estão sendo guardados desde hoje.']
 };
@@ -21,6 +21,7 @@ export default function App() {
   const st = useStore();
   const mainRef = useRef<HTMLDivElement>(null);
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
+  const cardioLive = useCardioTicker();
 
   // descanso: conta pelo relógio e bipa no fim
   const [now, setNow] = useState(Date.now());
@@ -50,6 +51,7 @@ export default function App() {
       <main className="main" ref={mainRef}>
         {st.tab === 'hoje' && <Hoje />}
         {st.tab === 'treino' && <Treino />}
+        {st.tab === 'cardio' && <Cardio />}
         {SOON[st.tab] && (
           <>
             <div style={{ paddingTop: 8 }}>
@@ -78,6 +80,15 @@ export default function App() {
             <button className="chip" style={{ background: '#fff', color: 'var(--blue-d)', padding: '0 12px' }} onClick={() => st.setRestEnd((st.restEnd || Date.now()) + 15000)}>+15 s</button>
             <button className="chip" style={{ background: 'var(--blue-d)', color: '#fff', padding: '0 12px' }} onClick={() => st.setRestEnd(null)}>Pular</button>
           </div>
+        )}
+        {cardioLive && st.tab !== 'cardio' && (
+          <button className="rest" style={{ border: 0, font: 'inherit', textAlign: 'left', cursor: 'pointer' }} onClick={() => { st.setTab('cardio'); st.setSheet(null); }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: '#DCE6FF' }}>CARDIO · {cardioLive.title.toUpperCase()}</div>
+              <div className="h" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1 }}>{fmt(cardioLive.left)}</div>
+            </div>
+            <span className="chip" style={{ background: '#fff', color: 'var(--blue-d)', display: 'flex', alignItems: 'center' }}>Abrir</span>
+          </button>
         )}
         {st.toast && (
           <div className="toast" role="status" key={st.toast.id}>

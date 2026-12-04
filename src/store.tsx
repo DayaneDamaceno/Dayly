@@ -4,6 +4,7 @@ import { db, del, readSettings, setSetting, type Settings, type WeekRec } from '
 import { addDays, dow, mondayOf, todayIso } from './domain/dates';
 import { REPS, type SessionKey } from './domain/plan';
 import { defaultWeek, findPending, planFinished, weekIndex, type WeekState } from './domain/schedule';
+import type { CardioRun } from './domain/cardio';
 import { buildEntries, hasProgress, type LoadRec, type Mode, type Workout } from './domain/workout';
 
 export type Tab = 'hoje' | 'treino' | 'cardio' | 'comida' | 'prog';
@@ -67,6 +68,14 @@ function useStoreValue() {
   // ---------- descanso (por horário: não se perde se o app pausar)
   const [restEnd, setRestEnd] = useState<number | null>(null);
 
+  // ---------- cardio guiado (fica só neste aparelho; o "feito" vai para o treino do dia)
+  const [crunRaw, setCrunRaw] = useState<CardioRun | null>(() => { try { return JSON.parse(localStorage.getItem('cardio-run') || 'null'); } catch { return null; } });
+  const setCrun = useCallback((r: CardioRun | null) => {
+    setCrunRaw(r);
+    if (r) localStorage.setItem('cardio-run', JSON.stringify(r)); else localStorage.removeItem('cardio-run');
+  }, []);
+  const crun = crunRaw && crunRaw.date === today ? crunRaw : null;
+
   // ---------- escrita
   const saveWorkout = useCallback(async (wk: Workout) => { await db.workouts.put({ ...wk, updatedAt: Date.now() }); }, []);
   const saveWeek = useCallback(async (next: WeekState) => {
@@ -107,7 +116,7 @@ function useStoreValue() {
   return {
     ready, today, monday, dayIdx, settings, setSetting, w, beforeStart, finishedPlan, ws, weekWorkouts: byDate, doneDays, pending,
     todaySessions, workout, stored, loads, nextReps, weights: weights || [],
-    tab, setTab, sheet, setSheet, swapTarget, setSwapTarget, cur, setCur, toast, setToast, say, restEnd, setRestEnd,
+    tab, setTab, sheet, setSheet, swapTarget, setSwapTarget, cur, setCur, toast, setToast, say, restEnd, setRestEnd, crun, setCrun,
     saveWorkout, saveWeek, saveLoad, replan, setMode, saveWeight
   };
 }

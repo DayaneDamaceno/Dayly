@@ -50,7 +50,7 @@ O endereço não deve mudar depois que você começar a usar: os dados ficam pre
 ## Fases
 
 1. ✅ Base instalável e offline, Hoje, Treino com o plano real, progressão de carga, descanso com bipe, replanejamento, aparelhos, exportar/restaurar backup.
-2. Cardio guiado (timer por blocos, calibração por fala, abdominal 20/10).
+2. ✅ Cardio guiado: timer por blocos com bipe, calibração da velocidade pela fala, abdominal 20/10, livre (esteira/bike), marca o treino do dia.
 3. Comida (TACO), favoritos, proteína e água.
 4. Progresso: peso, medidas, bioimpedância, constância e ciclo.
 5. ✅ Backup automático no Supabase (adiantado) · lembretes (push) ainda por fazer.

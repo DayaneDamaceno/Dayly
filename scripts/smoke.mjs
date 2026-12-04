@@ -12,6 +12,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '
 const page = await browser.newPage();
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const errors = [];
+page.on('dialog', d => d.accept());
 page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
@@ -72,6 +73,32 @@ try {
   await shot('10-opcoes');
   await clickText('Treino leve');
   await shot('11-leve');
+  // cardio guiado
+  await clickText('Cardio', 'nav button');
+  await clickText('Corrida', '.seg button');
+  await shot('13-cardio');
+  await clickText('Começar');
+  await sleep(1200);
+  console.log('cardio contando:', (await text()).includes('Pausar'));
+  await clickText('Pular bloco'); await clickText('Pular bloco');
+  console.log('pergunta do tiro:', (await text()).includes('Como foi esse tiro?'));
+  await shot('14-cardio-tiro');
+  await clickText('Fácil');
+  console.log('calibrou:', ((await text()).match(/Próximos tiros a [\d,]+ km\/h/) || [''])[0]);
+  await clickText('Hoje', 'nav button');
+  console.log('mini-barra do cardio:', (await text()).includes('CARDIO ·'));
+  await shot('15-mini-barra');
+  await clickText('Abrir', '.floating button');
+  await shot('15b-cardio-andamento');
+  await clickText('Pausar');
+  await clickText('Zerar e trocar o cardio');
+  await clickText('Livre', '.seg button');
+  await clickText('10 min');
+  for (let k = 0; k < 20 && !(await text()).includes('Encerrar'); k++) await clickText('Pular bloco');
+  await clickText('Encerrar');
+  await sleep(400);
+  console.log('cardio concluído:', (await text()).includes('Feito!'));
+  await shot('16-cardio-feito');
   await clickText('Progresso', 'nav button');
   await shot('12-progresso');
   console.log('SW registrado:', await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())));
