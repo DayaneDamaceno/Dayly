@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMBOS, FOODS, MEALS, customFood, makeItem, mealAt, proteinGoal, qtyTxt, searchFoods, waterGoal } from './food';
+import { COMBOS, FOODS, MEALS, customFood, makeItem, mealAt, proteinGoal, qtyTxt, searchFoods, suggestPortion, waterGoal } from './food';
 
 const byId = (id: string) => FOODS.find(f => f.id === id)!;
 
@@ -58,5 +58,27 @@ describe('comida', () => {
     const f = customFood('Barra de proteína', 'barra', 45, 180, 15, false);
     expect(f).toMatchObject({ k: 400, p: 33.3, src: 'meu' });
     expect(makeItem(f, 1, 1)).toMatchObject({ kcal: 180, p: 15 });
+  });
+});
+
+describe('porção sugerida', () => {
+  const byId = (id: string) => FOODS.find(f => f.id === id);
+  const f = (id: string) => byId(id)!;
+  it('almoço de 1.500 kcal: arroz, feijão, frango e legumes', () => {
+    expect(suggestPortion(f('t3'), 'alm', 1500, [], byId)?.g).toBe(100);
+    expect(suggestPortion(f('t561'), 'alm', 1500, [], byId)?.g).toBe(100);
+    const fr = suggestPortion(f('t410'), 'alm', 1500, [], byId)!.g;
+    expect(fr).toBeGreaterThanOrEqual(100); expect(fr).toBeLessThanOrEqual(120);
+    expect(suggestPortion(f('t100'), 'alm', 1500, [], byId)?.why).toMatch(/à vontade/);
+  });
+  it('desconta o que já está no prato', () => {
+    const arroz = makeItem(f('t3'), 100, 0);
+    expect(suggestPortion(f('x-mac'), 'alm', 1500, [arroz], byId)?.g).toBe(0);
+    const pouco = makeItem(f('t3'), 40, 0);
+    expect(suggestPortion(f('x-mac'), 'alm', 1500, [pouco], byId)!.g).toBeGreaterThan(0);
+  });
+  it('sem papel claro no prato, não sugere', () => {
+    expect(suggestPortion(f('x-pzcal'), 'alm', 1500, [], byId)).toBeNull();
+    expect(suggestPortion(f('x-brig'), 'lt', 1500, [], byId)).toBeNull();
   });
 });

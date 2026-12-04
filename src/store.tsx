@@ -8,6 +8,7 @@ import { EQUIP, REPS, type SessionKey } from './domain/plan';
 import { defaultWeek, findPending, planFinished, weekIndex, type WeekState } from './domain/schedule';
 import type { CardioRun } from './domain/cardio';
 import { workoutBurn, type BurnCtx } from './domain/burn';
+import { kcalCalc } from './domain/progress';
 import { buildEntries, hasProgress, type Equip, type LoadRec, type Mode, type Workout } from './domain/workout';
 
 export type Tab = 'hoje' | 'treino' | 'cardio' | 'comida' | 'prog';
@@ -68,7 +69,11 @@ function useStoreValue() {
   const kg = weights && weights.length ? weights[weights.length - 1].kg : 60;
   /** aparelhos valendo agora: na academia grande, tem tudo */
   const eq = useMemo(() => settings.gym === 'grande' ? Object.fromEntries(EQUIP.map(([k]) => [k, true])) as Equip : settings.equip, [settings.gym, settings.equip]);
-  const goals = { kcal: settings.kcalGoal, p: proteinGoal(kg), water: waterGoal(kg) };
+  /** meta de calorias: pela bioimpedância, ou por peso + altura + idade; editável (kcalAuto = false) */
+  const lean = useMemo(() => (measures || []).filter(m => m.kind === 'bio' && m.v.magra > 20).sort((a, b) => a.date.localeCompare(b.date)).pop()?.v.magra, [measures]);
+  const age = settings.birthYear ? Number(today.slice(0, 4)) - settings.birthYear : 0;
+  const kcal = kcalCalc(kg, settings.heightCm, age, lean);
+  const goals = { kcal: settings.kcalAuto && kcal ? kcal.goal : settings.kcalGoal, p: proteinGoal(kg), water: waterGoal(kg) };
   /** gasto do treino: previsto e já feito hoje */
   const burnCtx: BurnCtx = useMemo(() => ({ w, kg, z1: settings.z1, z3: settings.z3, machine: settings.machine }), [w, kg, settings.z1, settings.z3, settings.machine]);
   const burn = workoutBurn(workout.entries, burnCtx);
@@ -214,7 +219,7 @@ function useStoreValue() {
     todaySessions, workout, stored, loads, nextReps, weights: weights || [],
     tab, setTab, sheet, setSheet, swapTarget, setSwapTarget, cur, setCur, toast, setToast, say, restEnd, setRestEnd, crun, setCrun,
     saveWorkout, saveWeek, saveLoad, replan, setMode, saveWeight,
-    yesterday, meals, yMeals: yFood?.meals || {}, eaten, goals, kg, burnCtx, burn, water7: water7 || [], waterToday, waterMl, favs: favs || [], myFoods: myFoods || [], allFoods,
+    yesterday, meals, yMeals: yFood?.meals || {}, eaten, goals, kg, kcal, age, burnCtx, burn, water7: water7 || [], waterToday, waterMl, favs: favs || [], myFoods: myFoods || [], allFoods,
     addFood, removeFood, setMealDone, addWater, removeWater, mealId, setMealId, foodPick, setFoodPick,
     periods, cycle, editPeriods, measures: measures || [], symptoms: symptoms || [], setSymptoms
   };

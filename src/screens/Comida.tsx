@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { db, del } from '../db';
-import { COMBOS, MEALS, customFood, dec, label, makeItem, qtyTxt, searchFoods, type Food, type FoodItem } from '../domain/food';
+import { COMBOS, MEALS, customFood, dec, label, makeItem, qtyTxt, searchFoods, suggestPortion, type Food, type FoodItem } from '../domain/food';
 import { addDays, DIAS, dow } from '../domain/dates';
 import { SheetFrame } from './Sheets';
 import { IDrop, IRepeat, ISearch, IStar, ITrash, IClose } from '../ui/Icons';
@@ -212,6 +212,8 @@ export function FoodSheet() {
   const it = makeItem(f, amt, ui);
   const base = unit.g === 1;
   const presets = base ? ['50', '100', '150', '200'] : ['0,5', '1', '2', '3'];
+  const sug = suggestPortion(f, md.id, st.goals.kcal, st.meals[md.id]?.items || [], id => st.allFoods.find(x => x.id === id));
+  const mu = f.liquid ? ' ml' : ' g';
   return (
     <SheetFrame title={f.name} sub={f.k + ' kcal · ' + dec(f.p) + ' g de proteína por 100 ' + (f.liquid ? 'ml' : 'g')}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 'none' }}>
@@ -224,6 +226,16 @@ export function FoodSheet() {
       <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
         {presets.map(v => <button key={v} className="chip" style={{ flex: 1, height: 40, padding: 0, fontSize: 13 }} onClick={() => setAmount(v)}>{v === '0,5' ? '½' : v}{base ? (f.liquid ? ' ml' : ' g') : ''}</button>)}
       </div>
+      {sug && <div style={{ border: '1.5px solid #C8E86A', background: '#F7FCE8', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6, flex: 'none' }}>
+        {sug.g > 0 ? <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="tiny" style={{ fontWeight: 700, color: '#4A5A12' }}>Sugerido para o seu {md.short}</div>
+            <div style={{ fontWeight: 800, fontSize: 17 }}>{sug.g}{mu}{sug.unit ? <span className="small" style={{ fontWeight: 600 }}> ({sug.unit})</span> : null} <span className="small muted" style={{ fontWeight: 600 }}>· {sug.kcal} kcal</span></div>
+          </div>
+          <button className="chip on" style={{ height: 40, fontSize: 13, flex: 'none' }} onClick={() => { setUi(0); setAmount(String(sug.g)); }}>Usar</button>
+        </div> : null}
+        <div className="tiny" style={{ color: '#3C403B' }}>{sug.why} Neste {md.short} cabem ~{sug.mealKcal} kcal{sug.mealNow ? '; já tem ' + sug.mealNow : ''}.</div>
+      </div>}
       <div className="small" style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 12px', flex: 'none' }}>
         {base ? '' : dec(amt) + ' ' + unit.l + ' = ' + it.g + (f.liquid ? ' ml' : ' g') + ' · '}<strong>{it.kcal} kcal</strong> · {dec(it.p)} g de proteína
       </div>

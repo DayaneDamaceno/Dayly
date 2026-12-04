@@ -23,10 +23,30 @@ export function trend(ws: { date: string; kg: number }[]) {
   });
 }
 
-/** Katch-McArdle a partir da massa magra; meta = gasto com atividade moderada − 450 kcal, arredondada de 50 em 50. */
+/**
+ * Meta de calorias. O gasto do dia a dia (sem o treino, que entra à parte no saldo) é o gasto em repouso × 1,3;
+ * a meta tira 20% disso, nunca abaixo do gasto em repouso nem de 1.200 kcal. Arredondada de 50 em 50.
+ */
+const goalFromBmr = (bmr: number) => Math.max(1200, Math.round(bmr / 50) * 50, Math.round((bmr * 1.3 * 0.8) / 50) * 50);
+
+/** Katch-McArdle, pela massa magra da bioimpedância (mais preciso). */
 export function kcalFromLean(leanKg: number) {
   const bmr = Math.round(370 + 21.6 * leanKg);
-  return { bmr, goal: Math.round((bmr * 1.375 - 450) / 50) * 50 };
+  return { bmr, goal: goalFromBmr(bmr) };
+}
+
+/** Mifflin-St Jeor para mulheres, por peso, altura e idade (quando ainda não tem bioimpedância). */
+export function kcalFromBody(kg: number, cm: number, age: number) {
+  const bmr = Math.round(10 * kg + 6.25 * cm - 5 * age - 161);
+  return { bmr, goal: goalFromBmr(bmr) };
+}
+
+export type KcalCalc = { bmr: number; goal: number; by: 'bio' | 'dados' };
+/** Usa a bioimpedância se tiver; se não, peso + altura + idade; sem altura ou idade, não calcula. */
+export function kcalCalc(kg: number, cm: number, age: number, lean?: number): KcalCalc | null {
+  if (lean && lean > 20) return { ...kcalFromLean(lean), by: 'bio' };
+  if (cm >= 120 && age >= 14) return { ...kcalFromBody(kg, cm, age), by: 'dados' };
+  return null;
 }
 
 export interface WeekInput {

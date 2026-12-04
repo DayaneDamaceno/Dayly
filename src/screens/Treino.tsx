@@ -284,9 +284,13 @@ export default function Treino() {
           }}>+ Cardio</button>
         </div>
         <button className="ghost" onClick={() => st.setSheet('day')}>Trocar o treino do dia</button>
-        {entries.length > 0 && <button className="ghost outline" onClick={finish}>Encerrar por aqui</button>}
-        <div className="tiny muted">Cansou no meio? Encerre e conta o que você fez. Aparelho ocupado? Use Trocar.</div>
+        <div className="tiny muted">Aparelho ocupado? Use o Trocar do próprio exercício.</div>
       </div>
+
+      {entries.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6 }}>
+        <button className="ghost outline" onClick={finish}>Encerrar o treino por aqui</button>
+        <div className="tiny muted" style={{ textAlign: 'center' }}>Cansou ou acabou o tempo? Conta o que você já fez.</div>
+      </div>}
     </>
   );
 }

@@ -332,8 +332,10 @@ function MeasureCard({ kind }: { kind: 'fita' | 'bio' }) {
     if (!Object.keys(v).length) return;
     await db.measures.put({ id: kind + '|' + st.today, kind, date: st.today, v, updatedAt: Date.now() });
     if (kind === 'bio' && v.magra > 20) {
-      const { goal } = kcalFromLean(v.magra), before = st.settings.kcalGoal;
-      if (goal !== before) { await st.setSetting('kcalGoal', goal); st.say('Bioimpedância salva. Meta recalculada: ' + goal + ' kcal', () => void st.setSetting('kcalGoal', before)); return; }
+      const { goal } = kcalFromLean(v.magra), wasAuto = st.settings.kcalAuto;
+      if (!wasAuto) await st.setSetting('kcalAuto', true);
+      st.say('Bioimpedância salva. Meta recalculada: ' + goal + ' kcal', wasAuto ? undefined : () => void st.setSetting('kcalAuto', false));
+      return;
     }
     st.say(kind === 'bio' ? 'Bioimpedância salva' : 'Medidas salvas');
   };
@@ -365,7 +367,7 @@ function MeasureCard({ kind }: { kind: 'fita' | 'bio' }) {
       <div className="small" style={kind === 'bio' ? { background: 'var(--bg)', borderRadius: 14, padding: '12px 14px' } : undefined}>
         {kind === 'fita' ? 'Se o peso parar mas a cintura cair, você está perdendo gordura e ganhando músculo.'
           : lean ? 'Com sua massa magra, o gasto em repouso é ~' + kcalFromLean(lean).bmr + ' kcal (Katch-McArdle). Meta do dia: ' + st.goals.kcal + ' kcal.'
-          : 'Quando fizer a bioimpedância, preencha aqui: com a massa magra, o app recalcula sua meta de calorias (hoje: ' + st.goals.kcal + ').'}
+          : 'Quando fizer a bioimpedância, preencha aqui: com a massa magra, a meta de calorias fica mais precisa (hoje: ' + st.goals.kcal + (st.kcal ? ', pelo peso, altura e idade' : '') + ').'}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayLevel, kcalFromLean, trend, weekSummary } from './progress';
+import { dayLevel, kcalFromLean, kcalFromBody, kcalCalc, trend, weekSummary } from './progress';
 import type { Workout } from './workout';
 
 const wk = (entries: Workout['entries']): Workout => ({ date: '2026-12-04', week: 0, sessions: [], mode: 'plano', entries, finished: false, updatedAt: 0 });
@@ -17,6 +17,14 @@ describe('progresso', () => {
   });
   it('meta pela massa magra', () => {
     expect(kcalFromLean(45)).toEqual({ bmr: 1342, goal: 1400 });
+  });
+  it('meta sem bioimpedância usa peso, altura e idade', () => {
+    expect(kcalFromBody(70, 165, 35)).toEqual({ bmr: 1395, goal: 1450 });
+    expect(kcalCalc(70, 165, 35)?.by).toBe('dados');
+    expect(kcalCalc(70, 165, 35, 45)?.by).toBe('bio');
+    expect(kcalCalc(70, 0, 35)).toBeNull();
+    // nunca abaixo de 1.200 nem do gasto em repouso
+    expect(kcalFromBody(48, 150, 60).goal).toBeGreaterThanOrEqual(1200);
   });
   it('resumo da semana escolhe uma dica', () => {
     const items = (p: number) => [{ id: 'x', fid: 't1', name: 'x', amt: 1, unit: 'g', g: 100, kcal: 1400, p }];

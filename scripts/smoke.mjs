@@ -61,6 +61,8 @@ try {
   await sleep(300);
   console.log('após recarregar, séries:', ((await text()).match(/\d+\/\d+ séries/) || [''])[0]);
   await shot('08-recarregado');
+  await page.evaluate(() => document.querySelector('.main').scrollTo(0, 99999));
+  await shot('08b-encerrar');
   // carga manual
   await clickText('Hoje', 'nav button');
   await page.click('button[aria-label="Ajustes"]');
@@ -76,6 +78,10 @@ try {
   await clickText('Hack', '.page button');
   await clickText('Ajustes', '.page button');
   await clickText('Metas do dia', '.page button');
+  console.log('metas sem dados:', (await text()).includes('Preencha altura e ano de nascimento'));
+  { const ins = await page.$$('.page input'); await ins[0].type('165'); await ins[1].type('1993'); await page.click('.page h1'); await sleep(300); }
+  console.log('metas calculada:', ((await text()).match(/Calculada pelo seu peso, altura e idade/) || ['(sem)'])[0]);
+  await page.evaluate(() => document.querySelector('.page').scrollTo(0, 99999));
   await shot('09e-metas');
   await page.click('button[aria-label="Fechar"]');
   await clickText('Hoje não rola');
@@ -118,11 +124,13 @@ try {
   await page.evaluate(() => { const i = document.querySelector('#qtd'); i.select(); });
   await page.type('#qtd', '3');
   await shot('19-quantidade');
+  console.log('sugerido arroz:', ((await text()).match(/Sugerido para o seu almoço\s*\d+ g/) || ['(sem)'])[0].replace(/\s+/g, ' '));
   await clickText('Adicionar ao almoço');
   await clickText('+ Feijão');
+  await shot('19b-sugestao-feijao');
   await clickText('Adicionar ao almoço');
   const tc = await text();
-  console.log('prato:', (tc.match(/\d+ itens · \d+ g proteína/) || [''])[0], '| dia:', (tc.match(/\d+\s*\/ 1500 kcal/) || [''])[0]);
+  console.log('prato:', (tc.match(/\d+ itens · \d+ g proteína/) || [''])[0], '| dia:', (tc.match(/\d+\s*\/ [\d.]+ kcal/) || [''])[0]);
   await clickText('Salvar como favorito');
   await page.type('#busca', 'barra xyz'); await sleep(200);
   await clickText('Cadastrar alimento pelo rótulo');

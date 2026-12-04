@@ -209,27 +209,23 @@ function Balance() {
     : state === 'ok' ? (burned > 0 ? 'Dentro da meta, e o treino aumentou o seu saldo.' : 'Dentro da meta. Ainda cabem ' + n(goal - eaten) + ' kcal.')
     : state === 'covered' ? 'Passou ' + n(over) + ' kcal da meta, mas o treino cobriu. Saldo positivo.'
     : 'Passou ' + n(-balance) + ' kcal, mesmo contando o treino. Sem culpa: um dia não define nada.';
-  const cell = (label: string, value: string, color?: string) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-      <span className="tiny muted" style={{ fontWeight: 600 }}>{label}</span>
-      <span style={{ fontWeight: 800, fontSize: 17, color, whiteSpace: 'nowrap' }}>{value}</span>
-    </div>
-  );
-  const op = (t: string) => <span className="muted" style={{ fontWeight: 700, fontSize: 15, alignSelf: 'flex-end', paddingBottom: 2 }}>{t}</span>;
+  // grade de 2 linhas: rótulos em cima, números embaixo; os sinais ficam na linha dos números, centralizados com eles
+  const lab = (t: string, col: number, color?: string) => <span className="tiny" style={{ gridColumn: col, gridRow: 1, fontWeight: 600, color: color || '#6A6F69', zIndex: 1, padding: col === 7 ? '0 10px' : 0 }}>{t}</span>;
+  const val = (t: string, col: number, color?: string) => <span style={{ gridColumn: col, gridRow: 2, fontWeight: 800, fontSize: 17, lineHeight: '22px', color, whiteSpace: 'nowrap', zIndex: 1, padding: col === 7 ? '0 10px' : 0 }}>{t}</span>;
+  const op = (t: string, col: number) => <span className="muted" style={{ gridColumn: col, gridRow: 2, fontWeight: 700, fontSize: 17, lineHeight: '22px', textAlign: 'center' }} aria-hidden="true">{t}</span>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
       <div className="lbl">Calorias de hoje</div>
-      <div style={{ display: 'flex', alignItems: 'stretch', gap: 8, justifyContent: 'space-between' }}>
-        {cell('Meta', n(goal))}
-        {op('−')}
-        {cell('Comeu', n(eaten))}
-        {op('+')}
-        {cell('Treino', n(burned), burned ? 'var(--blue-d)' : undefined)}
-        {op('=')}
-        <div style={{ background: pos ? 'var(--dark)' : '#FFE9C7', color: pos ? 'var(--lime)' : '#8A4B00', borderRadius: 12, padding: '4px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: pos ? '#C9CCC4' : '#8A4B00' }}>Saldo</span>
-          <span style={{ fontWeight: 800, fontSize: 17, whiteSpace: 'nowrap' }}>{(pos ? '+' : '−') + n(balance)}</span>
-        </div>
+      <div role="group" aria-label={'Meta ' + n(goal) + ' menos comeu ' + n(eaten) + ' mais treino ' + n(burned) + ' igual a saldo ' + (pos ? '' : 'negativo ') + n(balance)}
+        style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto 1fr auto 1fr auto', gridTemplateRows: 'auto auto', alignItems: 'center', columnGap: 4, rowGap: 2 }}>
+        <div style={{ gridColumn: 7, gridRow: '1 / 3', alignSelf: 'stretch', margin: '-5px 0', background: pos ? 'var(--dark)' : '#FFE9C7', borderRadius: 12 }} />
+        {lab('Meta', 1)}{val(n(goal), 1)}
+        {op('−', 2)}
+        {lab('Comeu', 3)}{val(n(eaten), 3)}
+        {op('+', 4)}
+        {lab('Treino', 5)}{val(n(burned), 5, burned ? 'var(--blue-d)' : undefined)}
+        {op('=', 6)}
+        {lab('Saldo', 7, pos ? '#C9CCC4' : '#8A4B00')}{val((pos ? '+' : '−') + n(balance), 7, pos ? 'var(--lime)' : '#8A4B00')}
       </div>
       <div style={{ position: 'relative', height: 10, borderRadius: 5, background: 'var(--line)', overflow: 'hidden' }} aria-hidden="true">
         <div style={{ position: 'absolute', left: pct(goal), width: pct(burned), top: 0, bottom: 0, background: '#D4F36B' }} />

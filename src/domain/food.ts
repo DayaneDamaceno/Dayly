@@ -2,7 +2,7 @@ import taco from '../data/taco.json';
 
 export interface Unit { l: string; g: number }
 /** Valores por 100 g (ou 100 ml para líquidos). */
-export interface Food { id: string; name: string; k: number; p: number; c?: number; f?: number; units: Unit[]; liquid: boolean; src: 'taco' | 'rotulo' | 'meu'; alias?: string }
+export interface Food { id: string; name: string; k: number; p: number; c?: number; f?: number; units: Unit[]; liquid: boolean; src: 'taco' | 'rotulo' | 'meu'; alias?: string; cat?: number }
 export interface FoodItem { id: string; fid: string; name: string; amt: number; unit: string; g: number; kcal: number; p: number }
 export type MealId = 'cafe' | 'lm' | 'alm' | 'lt' | 'jan';
 export interface MealDef { id: MealId; name: string; short: string; time: string; from: number; snack?: boolean; sugg: string[] }
@@ -100,7 +100,7 @@ const isLiquid = (cat: number, name: string) => cat === BEBIDAS || /\bsuco\b|^le
 
 export const FOODS: Food[] = (taco.foods as [number, string, number, number, number, number, number][]).map(([id, name, cat, k, p, c, f]): Food => {
   const liquid = isLiquid(cat, name);
-  return { id: 't' + id, name, k, p, c, f, liquid, src: 'taco' as const, units: [{ l: liquid ? 'ml' : 'g', g: 1 }, ...(U[id] || [])] };
+  return { id: 't' + id, name, k, p, c, f, cat, liquid, src: 'taco' as const, units: [{ l: liquid ? 'ml' : 'g', g: 1 }, ...(U[id] || [])] };
 }).concat(EXTRAS);
 
 export const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -176,4 +176,77 @@ export function customFood(name: string, portionName: string, portionG: number, 
   const base: Unit = { l: liquid ? 'ml' : 'g', g: 1 };
   const units = portionName.trim() ? [base, { l: portionName.trim(), g: portionG }] : [base];
   return { id: 'c' + Date.now().toString(36), name: name.trim(), k: Math.round(kcal * f), p: r1(prot * f), units, liquid, src: 'meu' };
+}
+
+// ================= porção sugerida =================
+/** Papel no prato: base de carboidrato, feijão, proteína ("mistura"), legumes/verduras, fruta. */
+export type Role = 'carbo' | 'feijao' | 'prot' | 'veg' | 'fruta';
+const ROLE_X: Record<string, Role> = {
+  'x-tap': 'carbo', 'x-pform': 'carbo', 'x-mac': 'carbo', 'x-bfair': 'carbo', 'x-bfcong': 'carbo', 'x-bfcongo': 'carbo', 'x-bflanch': 'carbo',
+  'x-gran': 'carbo', 'x-piraog': 'carbo', 'x-piraoc': 'carbo',
+  'x-whey': 'prot', 'x-iogg': 'prot', 'x-ioggz': 'prot', 'x-ioggarz': 'prot', 'x-peru': 'prot', 'x-tila': 'prot', 'x-strog': 'prot', 'x-ovomex': 'prot', 'x-lingt': 'prot'
+};
+const CARBO_RX = /^(batata|mandioca|aipim|inhame|car[aá]|mandioquinha|polenta|pur[eê]|cuscuz|farofa|tapioca|macarr|pir[aã]o|arroz|bai[aã]o)/i;
+export function roleOf(f: Food): Role | null {
+  if (f.src !== 'taco') return ROLE_X[f.id] || null;
+  const n = f.name, c = (taco.cats as string[])[f.cat ?? -1] || '';
+  if (CARBO_RX.test(n)) return 'carbo';
+  if (/^feij|^lentilha|^gr[aã]o-de-bico|^ervilha/i.test(n)) return 'feijao';
+  if (/biscoito|bolo|torta|bolacha|salgad|pipoca|barra|pizza|doce|creme/i.test(n)) return null;
+  if (c.startsWith('Cereais')) return 'carbo';
+  if (c.startsWith('Leguminosas')) return 'feijao';
+  if (c.startsWith('Verduras')) return 'veg';
+  if (c.startsWith('Frutas')) return /suco|doce|geleia|goiabada|polpa/i.test(n) ? null : 'fruta';
+  if (c.startsWith('Carnes') || c.startsWith('Pescados') || c.startsWith('Ovos')) return 'prot';
+  if (c.startsWith('Leite')) return /iogurte|queijo|ricota|requeij/i.test(n) ? 'prot' : null;
+  if (c.startsWith('Alimentos preparados')) return /salada|legume|refogad/i.test(n) ? 'veg' : 'prot';
+  return null;
+}
+/** Quanto da meta do dia vai para cada refeição. */
+export const MEAL_SHARE: Record<MealId, number> = { cafe: 0.22, lm: 0.08, alm: 0.33, lt: 0.12, jan: 0.25 };
+/** Dentro da refeição: quanto cabe de cada papel (prato do almoço/jantar = ¼ carbo + feijão, ⅓ proteína, legumes à vontade). */
+const ROLE_SHARE: Record<'main' | 'cafe' | 'snack', Partial<Record<Role, number>>> = {
+  main: { carbo: 0.25, feijao: 0.15, prot: 0.35, veg: 0.1, fruta: 0.1 },
+  cafe: { carbo: 0.4, prot: 0.35, fruta: 0.25 },
+  snack: { carbo: 0.4, prot: 0.5, fruta: 0.5 }
+};
+const ROLE_NAME: Record<Role, string> = { carbo: 'carboidrato', feijao: 'feijão', prot: 'proteína', veg: 'legumes', fruta: 'fruta' };
+export interface Portion { g: number; kcal: number; unit?: string; why: string; mealKcal: number; mealNow: number }
+
+/**
+ * Porção de referência para este alimento nesta refeição: a parte da meta que cabe ao papel dele no prato,
+ * descontando o que já tem do mesmo papel. É uma referência, não uma regra.
+ */
+export function suggestPortion(f: Food, meal: MealId, goal: number, items: FoodItem[], byId: (id: string) => Food | undefined): Portion | null {
+  const role = roleOf(f);
+  const mealKcal = Math.round((goal * MEAL_SHARE[meal]) / 10) * 10;
+  const mealNow = items.reduce((a, b) => a + b.kcal, 0);
+  const kind = meal === 'alm' || meal === 'jan' ? 'main' : meal === 'cafe' ? 'cafe' : 'snack';
+  const share = role ? ROLE_SHARE[kind][role] : undefined;
+  if (!role || !share || f.k <= 0) return null;
+  const u = f.liquid ? ' ml' : ' g';
+  const unitOf = (g: number) => {
+    const x = f.units.find(v => v.g > 1);
+    if (!x) return undefined;
+    const q = Math.round((g / x.g) * 2) / 2;
+    return q >= 0.5 && q <= 4 ? '≈ ' + dec(q) + ' ' + plural(x.l, q) : undefined;
+  };
+  if (role === 'veg') {
+    const g = 100;
+    return { g, kcal: Math.round(f.k), unit: unitOf(g), why: 'Legumes e verduras: à vontade. 100' + u + ' é uma boa referência.', mealKcal, mealNow };
+  }
+  const budget = mealKcal * share;
+  const same = items.filter(it => { const x = byId(it.fid); return x && roleOf(x) === role; }).reduce((a, b) => a + b.kcal, 0);
+  const rem = budget - same;
+  const raw = (rem * 100) / f.k;
+  const step = raw < 60 ? 5 : 10;
+  const g = Math.max(0, Math.round(raw / step) * step);
+  if (rem < budget * 0.25 || g < 10) {
+    return { g: 0, kcal: 0, why: 'Já tem ' + ROLE_NAME[role] + ' suficiente neste prato. Se quiser, vá de pouquinho.', mealKcal, mealNow };
+  }
+  const why = same > 0 ? 'Descontando o ' + ROLE_NAME[role] + ' que já está no prato.'
+    : role === 'prot' && kind === 'main' ? 'A proteína é a parte maior do prato: ajuda a segurar a fome.'
+    : role === 'carbo' && kind === 'main' ? 'Arroz, macarrão, batata e cia. dividem essa parte. Com feijão junto, fica completo.'
+    : 'Referência pela sua meta do dia.';
+  return { g, kcal: Math.round((g * f.k) / 100), unit: unitOf(g), why, mealKcal, mealNow };
 }

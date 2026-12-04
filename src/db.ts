@@ -53,8 +53,8 @@ export async function del(tbl: SyncedTable, key: string) {
 }
 
 /** z1/z3: velocidades da esteira (km/h), calibradas pela fala durante a corrida. */
-export interface Settings { planStart: string; equip: Equip; weighDay: number; sound: boolean; z1: number; z3: number; machine: 'esteira' | 'bike'; kcalGoal: number; remind: RemindPrefs; gym: 'predio' | 'grande' }
-export const DEFAULT_SETTINGS: Settings = { planStart: '2026-11-30', equip: DEFAULT_EQUIP, weighDay: 3, sound: true, z1: 5, z3: 7.5, machine: 'esteira', kcalGoal: 1500, remind: DEFAULT_REMIND, gym: 'predio' };
+export interface Settings { planStart: string; equip: Equip; weighDay: number; sound: boolean; z1: number; z3: number; machine: 'esteira' | 'bike'; kcalGoal: number; remind: RemindPrefs; gym: 'predio' | 'grande'; heightCm: number; birthYear: number; kcalAuto: boolean }
+export const DEFAULT_SETTINGS: Settings = { planStart: '2026-11-30', equip: DEFAULT_EQUIP, weighDay: 3, sound: true, z1: 5, z3: 7.5, machine: 'esteira', kcalGoal: 1500, remind: DEFAULT_REMIND, gym: 'predio', heightCm: 0, birthYear: 0, kcalAuto: true };
 
 export async function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
   await db.kv.put({ key, value, updatedAt: Date.now() });

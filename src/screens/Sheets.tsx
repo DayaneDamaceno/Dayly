@@ -189,7 +189,7 @@ export function CfgSheet() {
     { id: 'conta', title: 'Backup na nuvem', sub: sync.session ? 'Ligado: seus dados têm cópia na nuvem' : 'Desligado', icon: <ICloud />, bg: '#E6EDFD' },
     { id: 'lembretes', title: 'Lembretes', sub: pushOn ? 'Ligados' + (settings.remind.train ? ' · treino às ' + settings.remind.trainHour + 'h' : '') : 'Desligados', icon: <IBell />, bg: '#FFE9C7' },
     { id: 'plano', title: 'Plano de treino', sub: (wi === null ? 'Começa em ' + shortDate(settings.planStart) : 'Semana ' + (wi + 1) + ' de 12') + ' · pesar ' + DIAS_LONGO[settings.weighDay].toLowerCase(), icon: <ICal />, bg: '#E9F8C2' },
-    { id: 'metas', title: 'Metas do dia', sub: settings.kcalGoal.toLocaleString('pt-BR') + ' kcal · ' + st.goals.p + ' g de proteína · ' + (st.goals.water / 1000).toFixed(1).replace('.', ',') + ' L de água', icon: <ITarget />, bg: '#FCE8EE' },
+    { id: 'metas', title: 'Metas do dia', sub: (st.kcal || !settings.kcalAuto ? st.goals.kcal.toLocaleString('pt-BR') + ' kcal · ' : 'Preencha altura e idade · ') + st.goals.p + ' g de proteína · ' + (st.goals.water / 1000).toFixed(1).replace('.', ',') + ' L de água', icon: <ITarget />, bg: '#FCE8EE' },
     { id: 'academia', title: 'Academia e aparelhos', sub: settings.gym === 'grande' ? 'Academia grande · todos os aparelhos' : 'Prédio · ' + pl(nEq, 'aparelho', 'aparelhos'), icon: <ITreino />, bg: '#E6EDFD' },
     { id: 'alimentos', title: 'Meus alimentos', sub: st.myFoods.length ? pl(st.myFoods.length, 'cadastrado', 'cadastrados') + ' pelo rótulo' : 'Cadastre os que você mais usa', icon: <IComida />, bg: '#E9F8C2' },
     { id: 'dados', title: 'Seus dados', sub: 'Exportar, restaurar e diagnóstico', icon: <IData />, bg: 'var(--bg)' }
@@ -245,18 +245,50 @@ export function CfgSheet() {
           <Switch on={settings.sound} />
         </button>
       </div>}
-      {sec === 'metas' && <div className="card">
-                <label className="row" style={{ borderTop: 0 }}>
-          <span>Calorias</span>
+      {sec === 'metas' && <>
+      <div className="card">
+        <div className="lbl">Seus dados</div>
+        <label className="row" style={{ borderTop: 0 }}>
+          <span>Altura</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="text" inputMode="numeric" defaultValue={settings.kcalGoal} onBlur={e => { const v = parseInt(e.target.value, 10); if (v >= 1000 && v <= 4000) void st.setSetting('kcalGoal', v); else e.target.value = String(settings.kcalGoal); }} className="field" style={{ width: 90, height: 40, textAlign: 'right' }} />
-            <span className="small muted">kcal</span>
+            <input type="text" inputMode="numeric" placeholder="165" defaultValue={settings.heightCm || ''} onBlur={e => { const v = parseInt(e.target.value, 10); if (v >= 120 && v <= 220) void st.setSetting('heightCm', v); else e.target.value = settings.heightCm ? String(settings.heightCm) : ''; }} className="field" style={{ width: 90, height: 40, textAlign: 'right' }} />
+            <span className="small muted" style={{ width: 30 }}>cm</span>
           </span>
         </label>
+        <label className="row">
+          <span>Ano de nascimento</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <input type="text" inputMode="numeric" placeholder="1990" defaultValue={settings.birthYear || ''} onBlur={e => { const v = parseInt(e.target.value, 10), y = new Date().getFullYear(); if (v >= y - 90 && v <= y - 14) void st.setSetting('birthYear', v); else e.target.value = settings.birthYear ? String(settings.birthYear) : ''; }} className="field" style={{ width: 90, height: 40, textAlign: 'right' }} />
+            <span className="small muted" style={{ width: 30 }}>{st.age ? st.age + ' a' : ''}</span>
+          </span>
+        </label>
+        <div className="row"><span>Peso</span><strong>{String(st.kg).replace('.', ',')} kg</strong></div>
+        <div className="tiny muted">O peso vem da sua última pesagem{st.weights.length ? '' : ' (60 kg até você se pesar)'}.</div>
+      </div>
+      <div className="card">
+        <div className="lbl">Metas</div>
+        <label className="row" style={{ borderTop: 0 }}>
+          <span>Calorias</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <input key={st.goals.kcal} type="text" inputMode="numeric" defaultValue={st.goals.kcal} onBlur={e => {
+              const v = parseInt(e.target.value, 10);
+              if (v === st.goals.kcal) return;
+              if (v >= 1000 && v <= 4000) { void st.setSetting('kcalGoal', v).then(() => st.setSetting('kcalAuto', false)); } else e.target.value = String(st.goals.kcal);
+            }} className="field" style={{ width: 90, height: 40, textAlign: 'right' }} />
+            <span className="small muted" style={{ width: 30 }}>kcal</span>
+          </span>
+        </label>
+        <div className="small" style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 12px' }}>
+          {!st.kcal ? 'Preencha altura e ano de nascimento: o app calcula a meta com o seu peso. Até lá, vale ' + st.goals.kcal.toLocaleString('pt-BR') + ' kcal.'
+            : !settings.kcalAuto ? <>Você definiu essa meta à mão. Pelo cálculo seriam <strong>{st.kcal.goal.toLocaleString('pt-BR')} kcal</strong>.{' '}
+              <button className="chip" style={{ height: 32, fontSize: 12, marginTop: 6 }} onClick={() => st.setSetting('kcalAuto', true)}>Usar o cálculo</button></>
+            : <>Calculada {st.kcal.by === 'bio' ? 'pela sua massa magra (bioimpedância)' : 'pelo seu peso, altura e idade'}: o corpo gasta ~{st.kcal.bmr.toLocaleString('pt-BR')} kcal em repouso e ~{(Math.round(st.kcal.bmr * 1.3 / 10) * 10).toLocaleString('pt-BR')} no dia a dia. A meta tira uns 20% disso, e o treino entra à parte, no saldo.{st.kcal.by === 'dados' ? ' Quando registrar a bioimpedância no Progresso, ela passa a valer.' : ''} Acompanha o seu peso sozinha. Pode mudar o número se a nutricionista indicar outro.</>}
+        </div>
         <div className="row"><span>Proteína (1,6 g por kg)</span><strong>{st.goals.p} g</strong></div>
         <div className="row"><span>Água (35 ml/kg + 500 ml)</span><strong>{(st.goals.water / 1000).toFixed(1).replace('.', ',')} L</strong></div>
-        <div className="tiny muted">Proteína e água seguem o seu último peso ({String(st.kg).replace('.', ',')} kg{st.weights.length ? '' : ', até você se pesar'}). Quando você registra a bioimpedância no Progresso, a meta de calorias é recalculada pela massa magra.</div>
-      </div>}
+        <div className="tiny muted">Proteína e água também seguem o seu último peso.</div>
+      </div>
+      </>}
       {sec === 'academia' && <div className="card">
                 <div className="seg">
           {([['predio', 'Prédio'], ['grande', 'Academia grande']] as const).map(([id, l]) => (
